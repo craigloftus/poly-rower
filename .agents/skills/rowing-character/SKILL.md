@@ -1,6 +1,6 @@
 ---
 name: rowing-character
-description: Reconstruct, refine, rig and validate Morning Row characters from their original illustrations using the approved June pipeline. Use for character asset work in rower-fable.
+description: Reconstruct, refine, rig and validate Morning Row characters from their original illustrations using the approved June pipeline. Use for character asset work in poly-rower.
 ---
 
 # Reference to animated rower

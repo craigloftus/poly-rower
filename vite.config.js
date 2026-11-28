@@ -8,7 +8,7 @@ for(const id of ['kai','june','sol','ada']) {
 }
 
 export default {
-  base: '/rower-fable/',
+  base: '/poly-rower/',
   define: {'import.meta.env.CHARACTER_REVISION': JSON.stringify(characterRevision.digest('hex').slice(0,16))},
   server: {
     port: Number(process.env.PORT) || 5173,

@@ -1,6 +1,6 @@
-# Morning Row — a low-poly sculling game
+# Morning Row — a relaxing rowing machine coach
 
-A 3D rowing mini game: a single scull on a quiet meandering river, in a
+A pared-back rowing coach: a single scull on a quiet meandering river, in a
 muted low-poly style. Built with [Three.js](https://threejs.org/) and Vite.
 
 ## Run it
@@ -166,7 +166,7 @@ skinning in Blender and the matching Three.js renderer in `src/volume-skinning.j
 The active pipeline and rejected experiments are documented in
 [art/characters/reference/README.md](art/characters/reference/README.md).
 
-With Vite running, open `/rower-fable/validation.html` for the original/new
+With Vite running, open `/poly-rower/validation.html` for the original/new
 comparison, phase scrubber, close-up views and character selector. Add
 `?baseline=body` to compare the new anatomical body against the first Blender
 version. Use `?baseline=seat` for the seated-support correction and a camera
@@ -177,10 +177,10 @@ the app's actual drive/recovery timing. `?baseline=boat` compares the previous
 boat with the refined shell, cockpit, fittings and oars.
 The practical lessons are collected in [art/modelling-notes.md](art/modelling-notes.md).
 The standing sculpt and original illustration are available at
-`/rower-fable/validation/reconstruction/index.html?study=june-final`.
+`/poly-rower/validation/reconstruction/index.html?study=june-final`.
 The knee-hinge check covers bone roll, and the seat
 check measures the actual exported skin surface and contact area.
-`/rower-fable/validation/mobile.html` embeds the real setup screen at phone width.
+`/poly-rower/validation/mobile.html` embeds the real setup screen at phone width.
 These review pages are development tools and are not part of the production entry.
 
 ## Performance and keeping the screen awake

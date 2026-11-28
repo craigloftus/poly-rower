@@ -69,8 +69,8 @@ superseded by `june-final-rig.blend`. The final review export uses
 `validation/reconstruction/rigged/june.glb`; its validation report includes the
 exact GLB hash so an older passing report cannot authorize a newer export.
 
-Open `/rower-fable/validation/reconstruction/index.html` for neutral mesh/clay
-comparisons and `/rower-fable/validation.html?baseline=reconstruction` for the
+Open `/poly-rower/validation/reconstruction/index.html` for neutral mesh/clay
+comparisons and `/poly-rower/validation.html?baseline=reconstruction` for the
 previous game character beside the final reconstructed rowing model.
 
 Reproduction scripts:
