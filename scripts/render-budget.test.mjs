@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { batchScenery } from '../src/static-batch.js';
-import { createFramePacer } from '../src/render-budget.js';
+import { createFramePacer, createFpsCounter } from '../src/render-budget.js';
 import { packChunk, unpackChunk } from '../src/course-chunks.js';
 import { Course, buildChunk } from '../src/course.js';
 
@@ -61,7 +61,7 @@ test('streamed course stays bounded and disposes retired batches',async()=>{
     await new Promise(resolve=>setImmediate(resolve));
     assert.ok(course.chunks.size<=9);
     let meshes=0;for(const c of course.chunks.values())c.traverse(m=>{if(m.isMesh)meshes++;});
-    assert.ok(meshes<1000);
+    assert.ok(meshes<300);
   }
   assert.ok(disposed>0);
 });
@@ -80,6 +80,11 @@ test('worker transfer keeps geometry, materials and reed transforms intact',()=>
     assert.deepEqual(b.geometry.attributes.normal.array,a.geometry.attributes.normal.array);
     assert.equal(b.material.color.getHex(),a.material.color.getHex());
     assert.equal(b.material.side,a.material.side);
+    assert.equal(b.material.vertexColors,a.material.vertexColors);
+    if(a.material.vertexColors){
+      assert.deepEqual(b.geometry.attributes.color.array,a.geometry.attributes.color.array);
+      assert.ok(b.layers.isEnabled(1));
+    }
     if(a.isInstancedMesh)assert.deepEqual(b.instanceMatrix.array,a.instanceMatrix.array);
   }
   assert.ok(buildChunk(5).children.at(-1).geometry.attributes.position.array.byteLength>0);
@@ -93,4 +98,20 @@ test('late worker results after resetting the course are discarded',async()=>{
   for(const index of first){const g=buildChunk(index);g.traverse(m=>m.geometry?.addEventListener('dispose',()=>disposed++));jobs.get(index)(g);}
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(course.chunks.size,0);assert.ok(disposed>0);
+});
+
+test('phone FPS counts rendered frames and excludes paused and hidden time', () => {
+  const sample = createFpsCounter();
+  const paced = createFramePacer();
+  const readings = [];
+  for (let i = 0; i <= 480; i++) {
+    const now = 1000*i/240;
+    if (!paced(now,120)) continue;
+    const result = sample(now,true);
+    if (result !== null) readings.push(result);
+  }
+  assert.deepEqual(readings,[120,120]);
+  assert.equal(sample(2050,false),null);
+  for (let i=0; i<60; i++) assert.equal(sample(60000+i*1000/60,true),null);
+  assert.equal(sample(61000,true),60);
 });

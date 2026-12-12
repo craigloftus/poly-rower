@@ -14,9 +14,16 @@ npm run dev      # then open the printed localhost URL
 
 Pick a goal on the opening card — just row, a distance, a time (with
 optional repeats and rest periods), or a **plan** session — then row.
-Course markers float every 100 m and pop as you pass; a flagged gate marks
-the finish of each interval. A summary card shows distance, time and
-average split.
+Follow the buoys every 50 m. The striped pairs mark 250 m legs through
+the Boat Club, Old Bridge, Mill Meadow and Pine Light. The landmarks repeat
+every kilometre with the banks reversed. Gold flags mark distance goals. Pause to resume or end any row. The FPS counter at the lower left
+shows rendered frames per second during a row, including Bluetooth sessions.
+It samples once a second and excludes pauses and time in background tabs.
+The summary shows work time, distance, stroke count and average split.
+Just Row shows the next landmark, leg time and change from the previous leg.
+Single efforts include a 250 m breakdown and any remaining distance.
+Multi-stage sessions include a breakdown for each work interval. Rest time
+and distance are excluded from those results.
 
 The plan is British Rowing's
 [Go Row beginner training plan](https://www.britishrowing.org/indoor-rowing/go-row-indoor/):
@@ -26,15 +33,19 @@ strip across the top shows the shape of the session (taller segments are
 harder), chimes mark every stage change (rising into work, higher still
 for high intensity, falling into rest, with 3-2-1 ticks before work
 resumes), and the HUD shows the current stage, what's left of it, and the
-guide stroke rate for the target intensity.
+guide stroke rate for the target intensity. Finish a session to earn its check
+mark. The app saves progress in this browser and offers the next unfinished
+session. Selecting a week or ending early leaves the completion record alone.
 
 | Input | Action |
 | --- | --- |
-| **Hold space** | Row continuously (~24 strokes/min) |
-| **Tap space** | Take a single stroke (taps queue through the recovery) |
+| **Hold Space** or **Hold to row** | Row continuously at the chosen cadence |
+| **↑ / ↓** or **+ / −** | Set a manual cadence from 18 to 32 strokes/min |
+| **P** | Pause or resume |
+| **Tap Space** or tap the water | Queue one stroke |
 | Drag / scroll | Orbit and zoom the camera |
 | **R** | Back to the goal card |
-| Touch + hold | Row (mobile) |
+| Chase / Side / Close | Return to a preset camera after orbiting |
 | Connect monitor | Drive strokes from a real rower over Bluetooth FTMS |
 
 With a Fitness Machine Service rower connected (PM5 and most smart rowers;
@@ -53,13 +64,13 @@ repeats and rest, and the plan week and session
   back swing, then arms on the drive; hands away before the slide on the
   recovery). Hull speed integrates a thrust profile against linear +
   quadratic drag, landing at a realistic ~2:05 /500 m split at rate 24.
-- **The rower** ([src/rower.js](src/rower.js)) — four custom Blender characters,
+- **The rower** ([src/rower.js](src/rower.js)) — five custom Blender characters,
   each with a rowing-specific deform rig and one baked `RowingCycle` clip.
   The stroke phase samples the clip directly (drive = seconds 0–1,
   recovery = 1–2), so Bluetooth timing and pauses cannot drift from the oars.
   June retains the approved sculpt's simplified grip hands. The rig bake and boat share
   [src/oar-pose.js](src/oar-pose.js), including physical crossover height.
-- **Character selection** — choose Kai, June, Sol or Ada on the opening
+- **Character selection** — choose Kai, June, Sol, Ada or Finn on the opening
   card. Portraits use the original generated illustrations. June is the default;
   saved Mira selections migrate to June. The loaded
   choice is saved as `character` in `morningrow.cfg`; existing workout
@@ -69,9 +80,10 @@ repeats and rest, and the plan week and session
   feather flat and skim on the recovery.
 - **The river** ([src/course.js](src/course.js)) — a meandering centreline
   integrated from a heading function; bank scenery (mounds, groves,
-  rocks, instanced reed beds) streams in deterministic chunks ahead of the
-  boat and is disposed behind. Water is a custom shader with world-anchored
-  waves ([src/world.js](src/world.js)).
+  rocks, instanced reeds and [landmarks](src/landmarks.js)) streams in
+  deterministic chunks. The worker bakes the palette into spatial batches.
+  [Water](src/world.js) combines world-anchored waves, a speed-dependent
+  wake and a 512 × 288 reflection of the nearby banks sampled at up to 30 Hz.
 
 Dev console handle: `__sim.pause('drive', 0.5)` freezes the cycle at any
 phase for inspection; `__sim.play()` resumes; `__sim.step()` advances a
@@ -79,8 +91,7 @@ single frame.
 
 ## Capturing a real machine (temporary)
 
-The stroke model is hand-tuned; the **debug** row on the setup card exists to
-replace that with measurements. With a monitor connected, `record ble` saves
+Open **Monitor recordings** on the setup panel to capture machine data. With a monitor connected, `record ble` saves
 every Bluetooth notification the machine sends, verbatim, and prompts for
 somewhere to put the file. Drop that file back on the setup card and it plays
 back through the same code path a live machine drives — the sim runs off real
@@ -129,11 +140,27 @@ Earlier shared-body experiments used [MakeHuman graphical assets](https://github
 
 ## Character authoring and validation
 
-The four characters share June's approved body, skeleton, skin weights and
-rowing animation. Kai, Sol and Ada retain their individually refined heads,
-with character-specific skin and top colours. A fixed chest variant is chosen
-per character in the source configuration; there is no runtime body morphing.
+The cast uses two body meshes on June's approved skeleton, skin weights and
+rowing animation. Kai and Finn use the male mesh. June, Ada and Sol keep their
+existing shapes on the female base. Body choice, head and race kit are fixed
+at export. Both bodies share the boat fit and the two-second stroke.
 The opening selector uses the original illustrations and saves the choice locally.
+
+Open [the character explorer](explorer.html) at `/poly-rower/explorer.html`
+to turn the installed models and inspect them in colour, clay or wireframe.
+Choose **Body** and **Compare** to see the standing figure alongside the
+full-length concept illustration. Select **Previous rig** under the portrait
+to see the last version of June, Kai, Sol or Ada. Finn has two early sculpts.
+Choose **Stroke** or open [the stroke viewer](explorer.html?pose=stroke)
+to play or scrub the fitted cycle. Jump to catch, drive, finish or recovery
+and follow the head and neck, hands and grips, hips and seat, body or boat.
+The timeline shows elapsed time at 24 strokes per minute. Playback speed
+changes how quickly the timeline advances. **To the river** selects that rower.
+
+Choose **Portrait** then **Compare** for June’s matched portrait and turnaround views. Use
+`?compare=pair&focus=jaw` for the profile or `?compare=slide` for a wipe.
+The filmstrip contains historical stills. **Return to 3D** restores the installed
+model. See [June’s head study](art/characters/shared-cast/june-head.md).
 
 - Editable shared source and configuration: `art/characters/shared-cast/`.
 - Losslessly compressed runtime GLBs: `public/characters/`.
@@ -144,17 +171,21 @@ Use background Blender and headless Chromium. Rebuild from the approved body
 and retained head surfaces, inspect the result, then install the validated cast:
 
 ```sh
+# Refresh the five portrait meshes after changing landmarks or palettes
+npm run characters:heads
 npm run characters:build
+blender -b --factory-startup --python-exit-code 1 --python scripts/shared-cast-render.py -- june
 # After visual review:
 npm run characters:install
 npm run characters:validate
+npm run characters:validate-mesh
 npm test
 npm run build
 ```
 
-For June alone, the background build preserves the approved sculpt and its
-simplified hands. It writes review assets and checks the exported animation,
-seams, seat contact, collisions and agreement with Blender. Install it separately:
+The older standalone commands below rebuild June's original rig source.
+Running its installer replaces the shared-cast head with the original sculpt.
+Use the shared-cast commands above for the current character.
 
 ```sh
 npm run june:build

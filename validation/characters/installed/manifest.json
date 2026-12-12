@@ -2,22 +2,53 @@
   "characters": [
     {
       "id": "june",
-      "chestVariant": "approved",
-      "skinColour": "approved June albedo",
+      "chestVariant": "flat",
+      "skinColour": [
+        241,
+        189,
+        156
+      ],
       "topColour": [
         177,
         89,
         56
       ],
+      "headScale": 0.89,
+      "headLift": 0.024,
+      "headCut": 0.328,
+      "body": "female",
+      "bodySource": "shared-body.blend",
+      "bodySha256": "4fb4c46dc3e6c058a0753eabd921f93427565300ac022e8abc9567c834c527e4",
       "file": "june.glb",
       "editableBlend": "june.blend",
-      "sha256": "74f5d840917b91df867cbe1085636b0baef605fca8f97add9baccb2b34c5b2c4",
-      "triangles": 45777,
+      "sha256": "8dca848005bce4a7448977c6833faa047889a98a9f5e02eaaa26f6bf76787549",
+      "triangles": 29787,
       "bodyIdentityCheck": {
         "passed": true,
-        "method": "Byte-identical approved June source",
-        "exportedProtectedVertices": 11910,
-        "exportedProtectedTriangles": 25477,
+        "protectedBodyCorners": 78739,
+        "maximumProtectedPositionDelta": 0,
+        "maximumBodyWeightDelta": 0,
+        "changedChestVertices": 1071,
+        "maximumChestDisplacement": 0.021571472522727918,
+        "neckCutSourceHeight": 0.302,
+        "eyeHeight": 1.1019263973236084,
+        "headUniformScale": 0.89,
+        "headTranslation": [
+          0.027958258986473083,
+          0,
+          0
+        ],
+        "verticalHeadShift": 0.06238682174682619,
+        "neckBridgeTriangles": 457,
+        "neckTopologyCheck": {
+          "passed": true,
+          "edges": 802,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0
+        },
+        "exportedProtectedVertices": 10147,
+        "exportedProtectedTriangles": 21466,
+        "remappedBodyVertices": 0,
         "exportedPositionDelta": 0,
         "exportedWeightDelta": 0
       },
@@ -26,12 +57,42 @@
         "tracks": 96,
         "method": "Exact Float32 equality of every approved June track time and value"
       },
-      "sourceSha256": "3f7566a8c12b490ca98a9ef99132d424662224f2cabb37c873dccab234645cf6",
-      "bytes": 3268496
+      "donor": {
+        "source": "scripts/build-june-head.py",
+        "sourceSha256": "aa69845fe71c5948a69c587dd7a715d8cc4b7c4c34c93576c8204f50b8dc87a3",
+        "headSha256": "de9305bb65b5a09b360a5f8a14b3f96d576245421ce261d3e536456ef1b90781",
+        "cutSourceHeight": 0.328,
+        "eyeBounds": [
+          [
+            -0.034565217792987823,
+            -0.064204141497612,
+            0.4028695523738861
+          ],
+          [
+            0.034565217792987823,
+            -0.050217390060424805,
+            0.41503259539604187
+          ]
+        ],
+        "lipBounds": [
+          [
+            -0.02086956426501274,
+            -0.0821739137172699,
+            0.36008694767951965
+          ],
+          [
+            0.02086956426501274,
+            -0.061304349452257156,
+            0.3704565167427063
+          ]
+        ]
+      },
+      "sourceSha256": "e85dc6a0e544aa9f5f9dc1950fbd7e13c23f1355020a837603461a5e38072677",
+      "bytes": 2782744
     },
     {
       "id": "kai",
-      "chestVariant": "flat",
+      "chestVariant": "athletic",
       "skinColour": [
         171,
         115,
@@ -42,38 +103,42 @@
         109,
         64
       ],
-      "headScale": 0.8,
-      "headCut": 0.334,
+      "headScale": 0.91,
+      "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "male",
+      "bodySource": "male-body.blend",
+      "bodySha256": "c5946f0ca247843cdf5ce6ea19979f4ed556c0817f62acefc129a2169499b68d",
       "file": "kai.glb",
       "editableBlend": "kai.blend",
-      "sha256": "d1e376fbb3bebf9a8c9e039998fb54e896d29f5036404ce55ffd9192ad1f69d9",
-      "triangles": 34758,
+      "sha256": "e3a525cac064e93ba5b05d36f1017f0418b57af386cf1d091a3b07f3bd275707",
+      "triangles": 30235,
       "bodyIdentityCheck": {
         "passed": true,
-        "protectedBodyCorners": 78739,
+        "protectedBodyCorners": 79856,
         "maximumProtectedPositionDelta": 0,
         "maximumBodyWeightDelta": 0,
-        "changedChestVertices": 1071,
-        "maximumChestDisplacement": 0.021571472522727918,
+        "changedChestVertices": 0,
+        "maximumChestDisplacement": 0,
         "neckCutSourceHeight": 0.302,
-        "eyeHeight": 1.0779263973236084,
-        "headUniformScale": 0.8,
+        "eyeHeight": 1.1019263973236084,
+        "headUniformScale": 0.91,
         "headTranslation": [
-          0.0317070335149765,
-          -0.006593604572117329,
+          0.028146089985966682,
+          0,
           0
         ],
-        "verticalHeadShift": 0.10061705112457275,
-        "maximumPosteriorNeckFairing": 0.011525932222531772,
-        "neckBridgeTriangles": 796,
+        "verticalHeadShift": 0.04775769615173342,
+        "neckBridgeTriangles": 458,
         "neckTopologyCheck": {
           "passed": true,
-          "edges": 1338,
+          "edges": 804,
           "boundaryEdges": 0,
           "nonManifoldEdges": 0
         },
-        "exportedProtectedVertices": 10147,
-        "exportedProtectedTriangles": 21466,
+        "exportedProtectedVertices": 11871,
+        "exportedProtectedTriangles": 25475,
+        "remappedBodyVertices": 9632,
         "exportedPositionDelta": 0,
         "exportedWeightDelta": 0
       },
@@ -83,37 +148,38 @@
         "method": "Exact Float32 equality of every approved June track time and value"
       },
       "donor": {
-        "source": "art/characters/candidates/kai/standing.glb",
-        "sourceSha256": "31b2190d1f3b1fb52d9f1c5c783d3caaef4ef1a2f25ae4ca96b9a51b99d61817",
-        "headSha256": "c0da4f8ff59794245bdd6c8ff8b6ced14b30aa46ed6293bbb0a82a644a65822b",
-        "cutSourceHeight": 0.334,
+        "source": "scripts/build-june-head.py",
+        "sourceSha256": "aa69845fe71c5948a69c587dd7a715d8cc4b7c4c34c93576c8204f50b8dc87a3",
+        "headSha256": "833b2d766fbf19e27fc4a314e495b13fb4990af8e187bb58abe2eb7e9fc6b0b4",
+        "cutSourceHeight": 0.328,
         "eyeBounds": [
           [
-            -0.030268000438809395,
-            -0.06888683885335922,
-            0.4083489179611206
+            -0.03560217097401619,
+            -0.059253666549921036,
+            0.40297695994377136
           ],
           [
-            0.035367999225854874,
-            -0.06555913388729095,
-            0.4151363670825958
+            0.03560217097401619,
+            -0.04850779101252556,
+            0.41481149196624756
           ]
         ],
         "lipBounds": [
           [
-            -0.023189639672636986,
-            -0.06858604401350021,
-            0.35890623927116394
+            -0.025006931275129318,
+            -0.08049669861793518,
+            0.36010438203811646
           ],
           [
-            0.021263275295495987,
-            -0.05448497086763382,
-            0.3651217222213745
+            0.025006931275129318,
+            -0.06233813241124153,
+            0.37052300572395325
           ]
-        ]
+        ],
+        "portraitScriptSha256": "53e334669007c76a75c8b0d4c0a42079a4ff8afd683e1796dccda294bb18166a"
       },
-      "sourceSha256": "c4b13ff3e562d8e85f5170c3265bf586a472600874a36045cca775a3e235c31b",
-      "bytes": 2365096
+      "sourceSha256": "4abc898399f6072f1e3f8bde8c1e4225d98f7b94836985de40c8aaf7138b0b55",
+      "bytes": 2719168
     },
     {
       "id": "sol",
@@ -128,12 +194,16 @@
         174,
         51
       ],
-      "headScale": 0.82,
+      "headScale": 0.87,
       "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "female",
+      "bodySource": "shared-body.blend",
+      "bodySha256": "4fb4c46dc3e6c058a0753eabd921f93427565300ac022e8abc9567c834c527e4",
       "file": "sol.glb",
       "editableBlend": "sol.blend",
-      "sha256": "c45fc5b409178e09d19d19a4e37aef525a9d73b0b37c8e059d8002dbc6a5da3a",
-      "triangles": 36919,
+      "sha256": "8e84216ec76c98695b0b4037557f2326245992bcbbb6b75cdf617d1e6c84b2d5",
+      "triangles": 29417,
       "bodyIdentityCheck": {
         "passed": true,
         "protectedBodyCorners": 79856,
@@ -142,24 +212,24 @@
         "changedChestVertices": 0,
         "maximumChestDisplacement": 0,
         "neckCutSourceHeight": 0.302,
-        "eyeHeight": 1.0779263973236084,
-        "headUniformScale": 0.82,
+        "eyeHeight": 1.1019263973236084,
+        "headUniformScale": 0.87,
         "headTranslation": [
-          0.04686781391501427,
-          -0.010575749911367893,
+          0.02777044102549553,
+          0,
           0
         ],
-        "verticalHeadShift": 0.1024332046508789,
-        "maximumPosteriorNeckFairing": 0.012833030606637057,
-        "neckBridgeTriangles": 831,
+        "verticalHeadShift": 0.07723398113250735,
+        "neckBridgeTriangles": 457,
         "neckTopologyCheck": {
           "passed": true,
-          "edges": 1440,
+          "edges": 802,
           "boundaryEdges": 0,
           "nonManifoldEdges": 0
         },
         "exportedProtectedVertices": 11910,
         "exportedProtectedTriangles": 25477,
+        "remappedBodyVertices": 0,
         "exportedPositionDelta": 0,
         "exportedWeightDelta": 0
       },
@@ -169,37 +239,38 @@
         "method": "Exact Float32 equality of every approved June track time and value"
       },
       "donor": {
-        "source": "art/characters/candidates/sol/standing.glb",
-        "sourceSha256": "8e3751ddfe3f928cec3c6782b3befad94f242a0b16869ab1131564f74dd6b2cb",
-        "headSha256": "5540343f9f04e8875dcf7376b83115ef5ecadd021572d2ce6d6b601a9f7dd7a6",
+        "source": "scripts/build-june-head.py",
+        "sourceSha256": "aa69845fe71c5948a69c587dd7a715d8cc4b7c4c34c93576c8204f50b8dc87a3",
+        "headSha256": "60d1e7128dd30cfb06ca6594f9df575f9d2de3f31e8b300418b5ff09db55ea4a",
         "cutSourceHeight": 0.328,
         "eyeBounds": [
           [
-            -0.03992364555597305,
-            -0.06287961453199387,
-            0.3960329294204712
+            -0.03458743169903755,
+            -0.06084504351019859,
+            0.4039025902748108
           ],
           [
-            0.026686999946832657,
-            -0.05733996257185936,
-            0.40490642189979553
+            0.03458743169903755,
+            -0.046958744525909424,
+            0.41383999586105347
           ]
         ],
         "lipBounds": [
           [
-            -0.023244380950927734,
-            -0.06998951733112335,
-            0.3489280343055725
+            -0.020003417506814003,
+            -0.0829097330570221,
+            0.36210641264915466
           ],
           [
-            0.010894459672272205,
-            -0.05670123174786568,
-            0.35403987765312195
+            0.020003417506814003,
+            -0.06198795512318611,
+            0.37137213349342346
           ]
-        ]
+        ],
+        "portraitScriptSha256": "53e334669007c76a75c8b0d4c0a42079a4ff8afd683e1796dccda294bb18166a"
       },
-      "sourceSha256": "9ed9567d5cdf2fc5c5947b8251060cd2822d3a997c891cc6a746b06da7dbbafb",
-      "bytes": 2476924
+      "sourceSha256": "5d90fdd101dbd84642e536931580b39b1224366fe418393b0b84f235ca722e25",
+      "bytes": 2670728
     },
     {
       "id": "ada",
@@ -214,12 +285,16 @@
         142,
         171
       ],
-      "headScale": 0.92,
+      "headScale": 0.895,
       "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "female",
+      "bodySource": "shared-body.blend",
+      "bodySha256": "4fb4c46dc3e6c058a0753eabd921f93427565300ac022e8abc9567c834c527e4",
       "file": "ada.glb",
       "editableBlend": "ada.blend",
-      "sha256": "3c86bea633af6e2fd1a46e79e869360c60dc29871d8e6c0b5f8c1514c445d8f0",
-      "triangles": 40755,
+      "sha256": "173dc98a34c95a2b6691057b5042e3a6fab19894d77a738812376c0a3418f906",
+      "triangles": 30253,
       "bodyIdentityCheck": {
         "passed": true,
         "protectedBodyCorners": 79856,
@@ -228,24 +303,24 @@
         "changedChestVertices": 0,
         "maximumChestDisplacement": 0,
         "neckCutSourceHeight": 0.302,
-        "eyeHeight": 1.0779263973236084,
-        "headUniformScale": 0.92,
+        "eyeHeight": 1.1019263973236084,
+        "headUniformScale": 0.895,
         "headTranslation": [
-          0.027616819366812706,
-          -0.0010094677563756704,
+          0.028005219995975494,
+          0,
           0
         ],
-        "verticalHeadShift": 0.031146645545959473,
-        "maximumPosteriorNeckFairing": 0.007507606098555514,
-        "neckBridgeTriangles": 869,
+        "verticalHeadShift": 0.05867869758605959,
+        "neckBridgeTriangles": 457,
         "neckTopologyCheck": {
           "passed": true,
-          "edges": 1538,
+          "edges": 802,
           "boundaryEdges": 0,
           "nonManifoldEdges": 0
         },
         "exportedProtectedVertices": 11910,
         "exportedProtectedTriangles": 25477,
+        "remappedBodyVertices": 0,
         "exportedPositionDelta": 0,
         "exportedWeightDelta": 0
       },
@@ -255,37 +330,129 @@
         "method": "Exact Float32 equality of every approved June track time and value"
       },
       "donor": {
-        "source": "art/characters/candidates/ada/standing.glb",
-        "sourceSha256": "e58be50f62d2323bf27f2b690ba994558169e51b8c7bf071ef4f2cfcd578ea2e",
-        "headSha256": "bf6672f984936d2299655325a2e4d3fc7bc018cc15c133b5eb02c4481f982f92",
+        "source": "scripts/build-june-head.py",
+        "sourceSha256": "aa69845fe71c5948a69c587dd7a715d8cc4b7c4c34c93576c8204f50b8dc87a3",
+        "headSha256": "85dba1bd14343061c70c2a5df73d0f39efc14f09125f720818699ad92fb86c53",
         "cutSourceHeight": 0.328,
         "eyeBounds": [
           [
-            -0.03403644636273384,
-            -0.07052159309387207,
-            0.39634865522384644
+            -0.03668356314301491,
+            -0.05924137681722641,
+            0.4028313457965851
           ],
           [
-            0.03454677015542984,
-            -0.06685078889131546,
-            0.4036269187927246
+            0.03668356314301491,
+            -0.04857046529650688,
+            0.41510510444641113
           ]
         ],
         "lipBounds": [
           [
-            -0.024613389745354652,
-            -0.07291808724403381,
-            0.3501496911048889
+            -0.026938937604427338,
+            -0.08096831291913986,
+            0.3642273247241974
           ],
           [
-            0.02473815344274044,
-            -0.058933280408382416,
-            0.3628712594509125
+            0.026938937604427338,
+            -0.06225169450044632,
+            0.3737927973270416
           ]
-        ]
+        ],
+        "portraitScriptSha256": "53e334669007c76a75c8b0d4c0a42079a4ff8afd683e1796dccda294bb18166a"
       },
-      "sourceSha256": "4bc5a1c1505f129dd0c0075192938e218873d39edf462ff04ebd2a3b0028b2c6",
-      "bytes": 2650384
+      "sourceSha256": "a9bffdf1d8203ed413353e78773b9fc5ba20b2c2f011a96529e347718c7c61a4",
+      "bytes": 2723584
+    },
+    {
+      "id": "finn",
+      "chestVariant": "athletic",
+      "skinColour": [
+        231,
+        174,
+        136
+      ],
+      "topColour": [
+        35,
+        109,
+        112
+      ],
+      "headScale": 0.91,
+      "headLift": 0.024,
+      "headCut": 0.328,
+      "body": "male",
+      "bodySource": "male-body.blend",
+      "bodySha256": "c5946f0ca247843cdf5ce6ea19979f4ed556c0817f62acefc129a2169499b68d",
+      "file": "finn.glb",
+      "editableBlend": "finn.blend",
+      "sha256": "c043af8346c6288ce74e153bffd159ed1f5fb550e22ef4a757fdb60f44f8db41",
+      "triangles": 29469,
+      "bodyIdentityCheck": {
+        "passed": true,
+        "protectedBodyCorners": 79856,
+        "maximumProtectedPositionDelta": 0,
+        "maximumBodyWeightDelta": 0,
+        "changedChestVertices": 0,
+        "maximumChestDisplacement": 0,
+        "neckCutSourceHeight": 0.302,
+        "eyeHeight": 1.1019263973236084,
+        "headUniformScale": 0.91,
+        "headTranslation": [
+          0.028146089985966682,
+          0,
+          0
+        ],
+        "verticalHeadShift": 0.04767711067199709,
+        "neckBridgeTriangles": 458,
+        "neckTopologyCheck": {
+          "passed": true,
+          "edges": 804,
+          "boundaryEdges": 0,
+          "nonManifoldEdges": 0
+        },
+        "exportedProtectedVertices": 11871,
+        "exportedProtectedTriangles": 25475,
+        "remappedBodyVertices": 9632,
+        "exportedPositionDelta": 0,
+        "exportedWeightDelta": 0
+      },
+      "clipIdentityCheck": {
+        "passed": true,
+        "tracks": 96,
+        "method": "Exact Float32 equality of every approved June track time and value"
+      },
+      "donor": {
+        "source": "scripts/build-june-head.py",
+        "sourceSha256": "aa69845fe71c5948a69c587dd7a715d8cc4b7c4c34c93576c8204f50b8dc87a3",
+        "headSha256": "09b49dbc29840c108d178434fbcd1f0c88137328af6b10fc94d8e4ae2610245d",
+        "cutSourceHeight": 0.328,
+        "eyeBounds": [
+          [
+            -0.035769443958997726,
+            -0.0654393658041954,
+            0.4034089148044586
+          ],
+          [
+            0.035769443958997726,
+            -0.050967179238796234,
+            0.4144779443740845
+          ]
+        ],
+        "lipBounds": [
+          [
+            -0.025404244661331177,
+            -0.08438137173652649,
+            0.35877761244773865
+          ],
+          [
+            0.025404244661331177,
+            -0.06447748839855194,
+            0.3689146041870117
+          ]
+        ],
+        "portraitScriptSha256": "53e334669007c76a75c8b0d4c0a42079a4ff8afd683e1796dccda294bb18166a"
+      },
+      "sourceSha256": "8bf68c05b78c009f5747760ec559b790abb2957a8e049a345dda41cca42ff5ca",
+      "bytes": 2736244
     }
   ]
 }

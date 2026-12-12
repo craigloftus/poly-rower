@@ -10,4 +10,4 @@ for(const {id} of CHARACTERS) {
   characters.push({id,...report});
 }
 writeFileSync('validation/character-report.json',JSON.stringify({characters},null,2)+'\n');
-console.log('Validated all four installed character files over 1,201 poses each.');
+console.log(`Validated ${characters.length} installed character files over 1,201 poses each.`);

@@ -8,16 +8,15 @@ description: Reconstruct, refine, rig and validate Morning Row characters from t
 Work from the repository root. Read `art/modelling-notes.md` for the modelling
 lessons and `art/characters/reference/README.md` for the experiments and active
 June pipeline. The original `art/characters/<id>-concept.png` defines identity,
-face, hair and palette. Following the user's October 2026 direction, June is the
-approved shared body and rowing rig for the entire cast. Use character-specific
-heads, skin tones and singlet colours, with two fixed chest variants selected
-in the authoring config. Do not reconstruct or re-rig a separate body for each
-character. The active cast is Kai, June, Sol and Ada; Mira is retired.
+face, hair and palette. The cast has two fixed body meshes on June's
+approved rowing rig. Kai and Finn use the male mesh. June, Sol and Ada use
+the female base with their established chest settings. Select the body in
+`art/characters/shared-cast/cast.json`. Mira is retired.
 
 ## Establish a reviewable candidate
 
 Work on one head at a time in `art/characters/candidates/<id>/`. Assemble it
-with the shared body in `art/characters/shared-cast/`; keep evidence under
+with the selected body in `art/characters/shared-cast/`; keep evidence under
 `validation/characters/shared-cast/`. Keep production assets intact until the candidate
 passes the checks below. Record source paths, hashes, commands, modelling
 choices and measured limitations in a candidate README. `characters:build` rebuilds
@@ -27,7 +26,7 @@ replace the cast.
 1. Inspect the original image and current model. Record distinguishing face,
    hair, silhouette, clothing and colour features. Render a before comparison.
 2. Use local TRELLIS.2 MLX for a new head scaffold when its mesh cannot support
-   the reference. Keep the approved June body. The installed runtime is
+   the reference. Keep the selected body and approved June rig. The installed runtime is
    `~/.local/share/rower-tools/trellis2mlx`; its Python invokes
    `scripts/reconstruct-trellis-local.py`. Check its CLI before execution.
    DINOv3 is ViT-L/16 LVD-1689M; weights and credentials stay outside this repo.
@@ -56,12 +55,12 @@ replace the cast.
 Use the approved standing mesh unchanged except for one uniform scale and rigid
 placement. Do not reshape the chest, inflate hips, stretch limbs, or replace hands
 to reach a bad pose. Reuse June's approved anatomical pivots, weights, exact
-RowingCycle and boat fit for all characters. Keep its limbs, hips, shorts, shoes
-and simplified hands unchanged. Author the flatter chest only as a bounded
-static source variant, retaining rounded ribcage planes; never morph during rowing.
-Align new heads by chin/eye/neck landmarks, not total hair height, and weld a
-local neck bridge. Verify shared body positions and weights outside that bridge
-and the selected chest region against approved June.
+RowingCycle and boat fit for all characters. Preserve the grip,
+seat patch and shoes on both bodies. Rebuild the male mesh using
+`scripts/build-male-body.py` as part of `npm run characters:build`.
+Align heads by chin, eye and neck landmarks and weld a local neck bridge.
+Verify body positions, triangles and weights against the selected mesh,
+including the male bind mapping. Use fixed source variants throughout.
 
 The approved rig is `validation/reconstruction/fresh-rig/june.blend`. Reuse its
 action and skin weights directly. Earlier separate-body Kai/Sol/Ada packages

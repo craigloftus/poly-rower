@@ -23,8 +23,9 @@ const materials = new Map();
 export function unpackChunk(parts) {
   const group = new THREE.Group();
   for (const part of parts) {
-    const key = `${part.color}:${part.side}`;
-    if (!materials.has(key)) materials.set(key, mat(part.color, { side: part.side }));
+    const vertexColors = !!part.attributes.color;
+    const key = `${part.color}:${part.side}:${vertexColors}`;
+    if (!materials.has(key)) materials.set(key, mat(part.color, { side: part.side, vertexColors }));
     const geometry = new THREE.BufferGeometry();
     for (const [name, attr] of Object.entries(part.attributes)) {
       geometry.setAttribute(name, new THREE.BufferAttribute(attr.array, attr.itemSize));
@@ -35,6 +36,7 @@ export function unpackChunk(parts) {
       ? new THREE.InstancedMesh(geometry, material, part.instances.length / 16)
       : new THREE.Mesh(geometry, material);
     if (part.instances) mesh.instanceMatrix.array.set(part.instances);
+    if (vertexColors) mesh.layers.enable(1); // reflected banks
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }

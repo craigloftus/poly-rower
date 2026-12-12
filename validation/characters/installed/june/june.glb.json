@@ -1,11 +1,11 @@
 {
   "input": "art/characters/shared-cast/june.glb",
   "output": "validation/characters/installed/june/june.glb",
-  "sourceSha256": "3f7566a8c12b490ca98a9ef99132d424662224f2cabb37c873dccab234645cf6",
-  "sha256": "74f5d840917b91df867cbe1085636b0baef605fca8f97add9baccb2b34c5b2c4",
-  "sourceBytes": 9170496,
-  "bytes": 3268496,
-  "savedPercent": 64.35856904577462,
+  "sourceSha256": "e85dc6a0e544aa9f5f9dc1950fbd7e13c23f1355020a837603461a5e38072677",
+  "sha256": "8dca848005bce4a7448977c6833faa047889a98a9f5e02eaaa26f6bf76787549",
+  "sourceBytes": 6239612,
+  "bytes": 2782744,
+  "savedPercent": 55.401970507140504,
   "lossless": true,
   "trianglesRemoved": 0
 }

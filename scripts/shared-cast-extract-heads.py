@@ -4,7 +4,7 @@ import bpy,bmesh,json,hashlib
 ROOT=Path(__file__).resolve().parents[1];MASTER=ROOT/'art/characters/shared-cast';OUT=ROOT/'validation/characters/shared-cast'
 cuts={c['id']:c['headCut'] for c in json.loads((MASTER/'cast.json').read_text())['characters'] if c['id']!='june'}
 MASTER.mkdir(parents=True,exist_ok=True);OUT.mkdir(parents=True,exist_ok=True)
-provenance={}
+provenance=json.loads((MASTER/'head-provenance.json').read_text())
 for character in ['kai','sol','ada']:
  cut=cuts[character]
  bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)

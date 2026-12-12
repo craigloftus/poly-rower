@@ -24,6 +24,7 @@ const defaults = () => ({
   rest: 60,
   week: 1,
   session: 1,
+  completed: [],
 });
 
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
@@ -52,6 +53,9 @@ export function loadPrefs(weeks) {
   cfg.rest = oneOf(Number(saved.rest), RESTS, cfg.rest);
   cfg.week = clamp(Math.round(saved.week) || 1, 1, weeks);
   cfg.session = clamp(Math.round(saved.session) || 1, 1, 2);
+  if (Array.isArray(saved.completed)) {
+    cfg.completed = [...new Set(saved.completed.filter(i => Number.isInteger(i) && i >= 0 && i < 2*weeks))];
+  }
   return cfg;
 }
 

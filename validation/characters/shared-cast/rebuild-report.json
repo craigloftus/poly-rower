@@ -1,11 +1,19 @@
 {
   "passed": true,
-  "source": "git staged snapshot without local caches",
-  "command": "npm run characters:build",
+  "source": "Isolated build from the approved rig, layout, portrait scripts and cast settings",
+  "command": "npm run characters:heads followed by npm run characters:build (Blender export steps)",
+  "donorHashes": {
+    "june": "de9305bb65b5a09b360a5f8a14b3f96d576245421ce261d3e536456ef1b90781",
+    "kai": "833b2d766fbf19e27fc4a314e495b13fb4990af8e187bb58abe2eb7e9fc6b0b4",
+    "sol": "60d1e7128dd30cfb06ca6594f9df575f9d2de3f31e8b300418b5ff09db55ea4a",
+    "ada": "85dba1bd14343061c70c2a5df73d0f39efc14f09125f720818699ad92fb86c53",
+    "finn": "09b49dbc29840c108d178434fbcd1f0c88137328af6b10fc94d8e4ae2610245d"
+  },
   "rawExportHashes": {
-    "june": "3f7566a8c12b490ca98a9ef99132d424662224f2cabb37c873dccab234645cf6",
-    "kai": "c4b13ff3e562d8e85f5170c3265bf586a472600874a36045cca775a3e235c31b",
-    "sol": "9ed9567d5cdf2fc5c5947b8251060cd2822d3a997c891cc6a746b06da7dbbafb",
-    "ada": "4bc5a1c1505f129dd0c0075192938e218873d39edf462ff04ebd2a3b0028b2c6"
+    "june": "e85dc6a0e544aa9f5f9dc1950fbd7e13c23f1355020a837603461a5e38072677",
+    "kai": "4abc898399f6072f1e3f8bde8c1e4225d98f7b94836985de40c8aaf7138b0b55",
+    "sol": "5d90fdd101dbd84642e536931580b39b1224366fe418393b0b84f235ca722e25",
+    "ada": "a9bffdf1d8203ed413353e78773b9fc5ba20b2c2f011a96529e347718c7c61a4",
+    "finn": "8bf68c05b78c009f5747760ec559b790abb2957a8e049a345dda41cca42ff5ca"
   }
 }

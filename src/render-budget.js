@@ -11,3 +11,22 @@ export function createFramePacer() {
     return true;
   };
 }
+
+// Sample the frames that reached the screen loop, excluding menu and pause time.
+export function createFpsCounter() {
+  let start = null, frames = 0;
+  return (now, active) => {
+    if (!active || start === null) {
+      start = active ? now : null;
+      frames = 0;
+      return null;
+    }
+    frames++;
+    const elapsed = now - start;
+    if (elapsed < 1000) return null;
+    const fps = Math.round(frames * 1000 / elapsed);
+    start = now;
+    frames = 0;
+    return fps;
+  };
+}

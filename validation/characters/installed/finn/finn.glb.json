@@ -1,0 +1,11 @@
+{
+  "input": "art/characters/shared-cast/finn.glb",
+  "output": "validation/characters/installed/finn/finn.glb",
+  "sourceSha256": "8bf68c05b78c009f5747760ec559b790abb2957a8e049a345dda41cca42ff5ca",
+  "sha256": "c043af8346c6288ce74e153bffd159ed1f5fb550e22ef4a757fdb60f44f8db41",
+  "sourceBytes": 6160408,
+  "bytes": 2736244,
+  "savedPercent": 55.583396424392674,
+  "lossless": true,
+  "trianglesRemoved": 0
+}

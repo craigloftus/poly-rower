@@ -2,13 +2,17 @@
 // face interiors. Bone anchors alone cannot establish a convincing grip.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import {CHARACTERS} from '../src/characters.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AnimationMixer, LoopOnce, Vector3, Quaternion, Texture } from 'three';
 import { prepareCharacterSkinning, updateCharacterSkinning } from '../src/volume-skinning.js';
 
 const root='validation/reconstruction/fresh-rig';
 const layout=JSON.parse(readFileSync(`${root}/layout.json`));
-const bytes=readFileSync(`${root}/june.glb`);
+const id=process.argv[2];
+if (id) assert(CHARACTERS.some(c=>c.id===id));
+const output=id ? `validation/characters/shared-cast/${id}` : root;
+const bytes=readFileSync(id ? `art/characters/shared-cast/${id}.glb` : `${root}/june.glb`);
 const gltf=await new GLTFLoader().register(()=>({name:'Geometry',loadTexture:()=>Promise.resolve(new Texture())}))
   .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
 prepareCharacterSkinning(gltf.scene);
@@ -93,7 +97,7 @@ for(const side of ['L','R']){
   }
   report.hands[side]={triangles:hands[side].length,minimumSurfaceClearance:minimum,contactTrianglesWithin3mm:contactTriangles,minimumPalmUp,maximumThumbEdgeStretch,regionSurfaceClearance:regionGap,maximumRegionSurfaceClearance:maximumRegionGap};
 }
-writeFileSync(`${root}/grip-report.json`,JSON.stringify(report,null,2)+'\n');
+writeFileSync(`${output}/grip-report.json`,JSON.stringify(report,null,2)+'\n');
 console.log(report);
 for(const hand of Object.values(report.hands)){
   assert(hand.minimumSurfaceClearance>-.002,'The simplified hand penetrates its handle by more than 2 mm');

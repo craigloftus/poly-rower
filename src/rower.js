@@ -30,7 +30,20 @@ export class Rower {
     }
     this.model = gltf.scene;
     prepareCharacterSkinning(this.model);
-    this.model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    this.model.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.material.shadowSide = THREE.BackSide;
+      // The shadow must follow the same volume-preserving deformation.
+      if (mesh.userData.volumePalette) {
+        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+        depth.onBeforeCompile = mesh.material.onBeforeCompile;
+        depth.customProgramCacheKey = mesh.material.customProgramCacheKey;
+        mesh.customDepthMaterial = depth;
+        mesh.onBeforeShadow = mesh.onBeforeRender;
+      }
+    });
     this.group.add(this.model);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.action = this.mixer.clipAction(gltf.animations.find((clip) => clip.name === 'RowingCycle'));
@@ -44,17 +57,29 @@ export class Rower {
   }
 
   disposeModel(model) {
-    model.traverse((o) => {
-      if (!o.isMesh) return;
-      o.geometry.dispose();
-      for (const material of Array.isArray(o.material) ? o.material : [o.material]) material.dispose();
-      if (o.isSkinnedMesh) o.skeleton.dispose();
+    const resources = new Set();
+    model.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      resources.add(mesh.geometry);
+      if (mesh.isSkinnedMesh) resources.add(mesh.skeleton);
+      if (mesh.customDepthMaterial) resources.add(mesh.customDepthMaterial);
+      for (const material of [mesh.material].flat()) {
+        resources.add(material);
+        for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+      }
     });
+    for (const resource of resources) resource.dispose();
+  }
+
+  stand() {
+    this.pose = null;
+    this.mixer?.stopAllAction();
   }
 
   update(pose) {
     this.pose = pose;
     if (!this.ready) return;
+    if (!this.action.isScheduled()) this.action.play();
     this.action.paused = false;
     this.mixer.setTime((pose.mode === 'drive' ? 0 : 1) + pose.p);
   }

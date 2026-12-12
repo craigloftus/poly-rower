@@ -18,7 +18,7 @@ def render(label,focus,offset,scale):
 arm.data.pose_position='REST';bpy.context.view_layer.update()
 for view,offset in [('front',(-3,0,0)),('profile',(0,0,3)),('reference-angle',(-3,0,-2)),('rear',(3,0,0))]:
  render('rest-'+view,(0,.37,0),offset,1.95)
- render('head-'+view,(-.08,1.09,0),offset,.43)
+ render('head-'+view,(-.003,1.11,0),offset,.43)
 if '--quick' not in args:
  arm.data.pose_position='POSE'
  for phase in [0,1,1.4,1.7]:
@@ -33,5 +33,5 @@ if '--quick' not in args:
    obj.data.materials.clear();obj.data.materials.append(clay)
    for face in obj.data.polygons:face.material_index=0
  for view,offset in [('front',(-3,0,0)),('profile',(0,0,3)),('reference-angle',(-3,0,-2))]:
-  render('clay-head-'+view,(-.08,1.09,0),offset,.43)
+  render('clay-head-'+view,(-.003,1.11,0),offset,.43)
   render('clay-rest-'+view,(0,.37,0),offset,1.95)

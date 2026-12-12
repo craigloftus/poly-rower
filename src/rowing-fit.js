@@ -18,11 +18,12 @@ function recoverySweep(p) {
     : travel((p-.30)/.70,.35,1,1.8*.70,0);
 }
 
+export const SEAT_CATCH = .025;
 export const JUNE_ROWING_FIT = {
   catchAngle: 1.00, seatFinish: G.seatFinish, pinY: .45, inboard: .80, gripRadius: .020,
 };
 
-// Every character shares June's approved body and baked stroke.
+// Both body meshes share June's boat fit and baked stroke.
 export function fitRowingPose(pose, character) {
   if (character === null) return pose; // The initial asset is still loading.
   return fitNativeRowingPose(pose, JUNE_ROWING_FIT);
@@ -36,8 +37,8 @@ export function fitNativeRowingPose(pose, fit) {
     ? lerp(catchAngle, finishAngle, easeSin(p))
     : lerp(finishAngle, catchAngle, recoverySweep(p));
   const seat = pose.mode === 'drive'
-    ? lerp(.025, seatFinish, smooth(0, .86, p))
-    : lerp(seatFinish, .025, soft(.10, 1, p));
+    ? lerp(SEAT_CATCH, seatFinish, smooth(0, .86, p))
+    : lerp(seatFinish, SEAT_CATCH, soft(.10, 1, p));
   const lean = pose.mode === 'drive' ? pose.lean*.75 : lerp(-.27, .24, soft(0, .52, p));
   const blade = pose.mode === 'drive' ? pose.blade
     : lerp(lerp(G.bladeDrive, .045, soft(0, .42, p)), -.02, soft(.90, 1, p));

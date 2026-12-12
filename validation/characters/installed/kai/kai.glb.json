@@ -1,11 +1,11 @@
 {
   "input": "art/characters/shared-cast/kai.glb",
   "output": "validation/characters/installed/kai/kai.glb",
-  "sourceSha256": "c4b13ff3e562d8e85f5170c3265bf586a472600874a36045cca775a3e235c31b",
-  "sha256": "d1e376fbb3bebf9a8c9e039998fb54e896d29f5036404ce55ffd9192ad1f69d9",
-  "sourceBytes": 4835056,
-  "bytes": 2365096,
-  "savedPercent": 51.08441350007114,
+  "sourceSha256": "4abc898399f6072f1e3f8bde8c1e4225d98f7b94836985de40c8aaf7138b0b55",
+  "sha256": "e3a525cac064e93ba5b05d36f1017f0418b57af386cf1d091a3b07f3bd275707",
+  "sourceBytes": 6241604,
+  "bytes": 2719168,
+  "savedPercent": 56.43478823712622,
   "lossless": true,
   "trianglesRemoved": 0
 }

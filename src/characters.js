@@ -1,8 +1,9 @@
 export const CHARACTERS = [
-  { id: 'kai', name: 'Kai', portrait: new URL('../art/characters/kai-concept.png', import.meta.url).href },
-  { id: 'june', name: 'June', portrait: new URL('../art/characters/june-concept.png', import.meta.url).href },
-  { id: 'sol', name: 'Sol', portrait: new URL('../art/characters/sol-concept.png', import.meta.url).href },
-  { id: 'ada', name: 'Ada', portrait: new URL('../art/characters/ada-concept.png', import.meta.url).href },
+  { id: 'kai', name: 'Kai', portrait: 'studies/kai/body.webp' },
+  { id: 'june', name: 'June', portrait: 'studies/june/portrait.webp' },
+  { id: 'sol', name: 'Sol', portrait: 'studies/sol/body.webp' },
+  { id: 'ada', name: 'Ada', portrait: 'studies/ada/body.webp' },
+  { id: 'finn', name: 'Finn', portrait: 'studies/finn/body.webp' },
 ];
 
 export const DEFAULT_CHARACTER = 'june';

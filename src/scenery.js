@@ -49,3 +49,18 @@ export function makeTree(r, scale) {
   }
   return t;
 }
+
+export function makePine(r, scale) {
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.06, .13, 1.5, 5), cmat(0x6b503f));
+  trunk.position.y = .75;
+  tree.add(trunk);
+  for (const [i, color] of [0x295e50, 0x36745a, 0x528557].entries()) {
+    const tier = new THREE.Mesh(new THREE.ConeGeometry(.62 - i*.1, 1.35, 7), cmat(color));
+    tier.position.y = 1.1 + i*.47;
+    tier.rotation.y = r();
+    tree.add(tier);
+  }
+  tree.scale.setScalar(scale);
+  return tree;
+}

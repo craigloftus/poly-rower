@@ -1,0 +1,36 @@
+{
+  "body": {
+    "passed": true,
+    "protectedBodyCorners": 79856,
+    "maximumProtectedPositionDelta": 0,
+    "maximumBodyWeightDelta": 0,
+    "changedChestVertices": 0,
+    "maximumChestDisplacement": 0,
+    "neckCutSourceHeight": 0.302,
+    "eyeHeight": 1.1019263973236084,
+    "headUniformScale": 0.91,
+    "headTranslation": [
+      0.028146089985966682,
+      0,
+      0
+    ],
+    "verticalHeadShift": 0.04767711067199709,
+    "neckBridgeTriangles": 458,
+    "neckTopologyCheck": {
+      "passed": true,
+      "edges": 804,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0
+    },
+    "exportedProtectedVertices": 11871,
+    "exportedProtectedTriangles": 25475,
+    "remappedBodyVertices": 9632,
+    "exportedPositionDelta": 0,
+    "exportedWeightDelta": 0
+  },
+  "clip": {
+    "passed": true,
+    "tracks": 96,
+    "method": "Exact Float32 equality of every approved June track time and value"
+  }
+}

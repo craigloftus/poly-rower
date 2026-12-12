@@ -1,5 +1,6 @@
 """Compare the exported Three.js skin with Blender's evaluated armature."""
 import bpy
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -7,10 +8,14 @@ from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
 root=Path(__file__).resolve().parents[1]
-out=root/'validation/reconstruction/fresh-rig'
-bpy.ops.wm.open_mainfile(filepath=str(out/'june.blend'))
-obj=bpy.data.objects['june']
-assert obj.modifiers['Native anatomical skin'].use_deform_preserve_volume
+shared='--shared-cast' in sys.argv
+character=sys.argv[-1] if shared else 'june'
+out=root/'validation/characters/shared-cast'/character if shared else root/'validation/reconstruction/fresh-rig'
+asset=root/'art/characters/shared-cast' if shared else out
+blend=asset/f'{character}.blend'
+bpy.ops.wm.open_mainfile(filepath=str(blend))
+obj=bpy.data.objects[character]
+assert next(m for m in obj.modifiers if m.type=='ARMATURE').use_deform_preserve_volume
 C=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
 tree=KDTree(len(obj.data.vertices))
 for vertex in obj.data.vertices:tree.insert(vertex.co,vertex.index)
@@ -31,8 +36,8 @@ for time in sorted({row['time'] for row in witness}):
         expected=C@Vector(row['posed']);actual=mesh.vertices[row['index']].co
         maximum_error=max(maximum_error,(actual-expected).length)
     evaluated.to_mesh_clear()
-result={'sha256':hashlib.sha256((out/'june.glb').read_bytes()).hexdigest(),
-    'blendSha256':hashlib.sha256((out/'june.blend').read_bytes()).hexdigest(),
+result={'sha256':hashlib.sha256((asset/f'{character}.glb').read_bytes()).hexdigest(),
+    'blendSha256':hashlib.sha256(blend.read_bytes()).hexdigest(),
     'witnessVertices':len(witness),'poses':5,'maximumRestMatchError':maximum_rest,'maximumPositionError':maximum_error}
 assert maximum_error<.0001,'Three.js must match Blender within 0.1 mm.'
 (out/'blender-parity.json').write_text(json.dumps(result,indent=2)+'\n')

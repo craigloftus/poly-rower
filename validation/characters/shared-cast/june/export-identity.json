@@ -1,9 +1,30 @@
 {
   "body": {
     "passed": true,
-    "method": "Byte-identical approved June source",
-    "exportedProtectedVertices": 11910,
-    "exportedProtectedTriangles": 25477,
+    "protectedBodyCorners": 78739,
+    "maximumProtectedPositionDelta": 0,
+    "maximumBodyWeightDelta": 0,
+    "changedChestVertices": 1071,
+    "maximumChestDisplacement": 0.021571472522727918,
+    "neckCutSourceHeight": 0.302,
+    "eyeHeight": 1.1019263973236084,
+    "headUniformScale": 0.89,
+    "headTranslation": [
+      0.027958258986473083,
+      0,
+      0
+    ],
+    "verticalHeadShift": 0.06238682174682619,
+    "neckBridgeTriangles": 457,
+    "neckTopologyCheck": {
+      "passed": true,
+      "edges": 802,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0
+    },
+    "exportedProtectedVertices": 10147,
+    "exportedProtectedTriangles": 21466,
+    "remappedBodyVertices": 0,
     "exportedPositionDelta": 0,
     "exportedWeightDelta": 0
   },

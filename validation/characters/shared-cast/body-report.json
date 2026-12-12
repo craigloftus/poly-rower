@@ -1,7 +1,7 @@
 [
   {
-    "id": "kai",
-    "assetSha256": "3a779482841161bc834f0e92504cfc7e21bf8dc1821e4ac5e59d618e5be3fe75",
+    "id": "june",
+    "assetSha256": "c8fa9ecbf904f188c1239ab6fc2b0c68b62a92d81096c5b89ecf3dad4d7fb0df",
     "poses": 161,
     "armLegTriangleIntersections": 0,
     "armChestTriangleIntersections": 0,
@@ -10,8 +10,8 @@
     "firstChestCollisions": []
   },
   {
-    "id": "june",
-    "assetSha256": "4fb4c46dc3e6c058a0753eabd921f93427565300ac022e8abc9567c834c527e4",
+    "id": "kai",
+    "assetSha256": "98a09595aa51887dd323cc33af88ab20d210787e970739075888bccccc872019",
     "poses": 161,
     "armLegTriangleIntersections": 0,
     "armChestTriangleIntersections": 0,
@@ -21,7 +21,7 @@
   },
   {
     "id": "sol",
-    "assetSha256": "fede2326038418b6c26c0597384cfaf163135ea478ab20b05bf5b8bee5cba006",
+    "assetSha256": "298d239e1ac04b5eff11e6fd9e5b5da217bd8c1845bb6f1fd4efa3c9fa080dc8",
     "poses": 161,
     "armLegTriangleIntersections": 0,
     "armChestTriangleIntersections": 0,
@@ -31,7 +31,17 @@
   },
   {
     "id": "ada",
-    "assetSha256": "54c567cdeadda016d0ae3ffee870e59be720052db500ffd1ec5fa881bdea4296",
+    "assetSha256": "19dbef16319dbdfa563301570e06df6375c9adeda4b76ecf5a6f8195270f9cf5",
+    "poses": 161,
+    "armLegTriangleIntersections": 0,
+    "armChestTriangleIntersections": 0,
+    "candidates": 0,
+    "firstCollisions": [],
+    "firstChestCollisions": []
+  },
+  {
+    "id": "finn",
+    "assetSha256": "fabd983f16ed0fa8bd87364537665e001f53790632642ee601dd677aad18aead",
     "poses": 161,
     "armLegTriangleIntersections": 0,
     "armChestTriangleIntersections": 0,

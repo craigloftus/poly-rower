@@ -6,19 +6,18 @@
   "changedChestVertices": 0,
   "maximumChestDisplacement": 0.0,
   "neckCutSourceHeight": 0.302,
-  "eyeHeight": 1.0779263973236084,
-  "headUniformScale": 0.92,
+  "eyeHeight": 1.1019263973236084,
+  "headUniformScale": 0.895,
   "headTranslation": [
-    0.027616819366812706,
-    -0.0010094677563756704,
+    0.028005219995975494,
+    0.0,
     0.0
   ],
-  "verticalHeadShift": 0.031146645545959473,
-  "maximumPosteriorNeckFairing": 0.007507606098555514,
-  "neckBridgeTriangles": 869,
+  "verticalHeadShift": 0.05867869758605959,
+  "neckBridgeTriangles": 457,
   "neckTopologyCheck": {
     "passed": true,
-    "edges": 1538,
+    "edges": 802,
     "boundaryEdges": 0,
     "nonManifoldEdges": 0
   }

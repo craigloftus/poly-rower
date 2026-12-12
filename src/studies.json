@@ -1,0 +1,191 @@
+{
+  "finn": {
+    "December · sculpt": [
+      ["first", "First sculpt", 4],
+      ["shape", "Jaw & hair", 4]
+    ]
+  },
+  "kai": {
+    "October studies": [
+      ["head-source", "Head source", 4],
+      ["reconstructed-head", "Reconstructed head", 4],
+      ["sealed-head", "Sealed head", 4],
+      ["assembled-head", "Assembled head", 4],
+      ["refined-head", "Refined head", 4],
+      ["after-head", "After head", 4]
+    ],
+    "December · shared rig": [
+      ["previous-rig", "Previous rig", 4]
+    ]
+  },
+  "sol": {
+    "October studies": [
+      ["head-source", "Head source", 4],
+      ["closed-head", "Closed head", 4],
+      ["assembled-head", "Assembled head", 4],
+      ["refined-face", "Refined face", 4],
+      ["face-material-study", "Face material study", 4],
+      ["after-head", "After head", 4]
+    ],
+    "December · shared rig": [
+      ["previous-rig", "Previous rig", 4]
+    ]
+  },
+  "ada": {
+    "October studies": [
+      ["head-source", "Head source", 4],
+      ["assembled-head", "Assembled head", 4],
+      ["refined-face", "Refined face", 4],
+      ["refined-face-facets", "Refined face facets", 4],
+      ["face-study", "Face study", 4],
+      ["after-head", "After head", 4]
+    ],
+    "December · shared rig": [
+      ["previous-rig", "Previous rig", 4]
+    ]
+  },
+  "june": {
+    "September · reconstruction": [
+      ["planes", "Plane study", 3],
+      ["triposr", "TripoSR", 1],
+      ["trellis-head", "TRELLIS.2", 4],
+      ["trellis-local-head", "Local 512", 4],
+      ["trellis-local-detail-head", "Local 1024", 4]
+    ],
+    "September · first sculpt": [
+      ["sculpt0", "Original rig", 3],
+      ["sculpt1", "Candidate 1", 3],
+      ["sculpt2", "Candidate 2", 3],
+      ["sculpt3", "Candidate 3", 3],
+      ["sculpt4", "Candidate 4", 3],
+      ["sculpt5", "Candidate 5", 3],
+      ["sculpt6", "Candidate 6", 3]
+    ],
+    "September · rebuilt head": [
+      ["rebuilt1", "Candidate 1", 3],
+      ["rebuilt2", "Candidate 2", 3],
+      ["rebuilt3", "Candidate 3", 3],
+      ["rebuilt4", "Candidate 4", 3],
+      ["rebuilt5", "Candidate 5", 3],
+      ["rebuilt6", "Candidate 6", 3]
+    ],
+    "December · multi-view": [
+      ["mv3-512", "MV3-512", 4],
+      ["mv4-1024", "MV4-1024", 4]
+    ],
+    "December · remeshing": [
+      ["r1", "Round 1", 4],
+      ["r1b", "Round 1b", 4],
+      ["r1c", "Round 1c", 4],
+      ["r2", "Round 2", 4],
+      ["r2b", "Round 2b", 4],
+      ["r2c", "Round 2c", 4],
+      ["r2d", "Round 2d", 4]
+    ],
+    "December · rounds 3–9": [
+      ["r3", "Round 3", 4],
+      ["r3b", "Round 3b", 4],
+      ["r3c", "Round 3c", 4],
+      ["r4", "Round 4", 4],
+      ["r4b", "Round 4b", 4],
+      ["r5a", "Round 5a", 4],
+      ["r5b", "Round 5b", 4],
+      ["r5c", "Round 5c", 4],
+      ["r6a", "Round 6a", 4],
+      ["r6b", "Round 6b", 4],
+      ["r6c", "Round 6c", 4],
+      ["r6d", "Round 6d", 4],
+      ["r6e", "Round 6e", 4],
+      ["r6f", "Round 6f", 4],
+      ["r6g", "Round 6g", 4],
+      ["r7a", "Round 7a", 4],
+      ["r7b", "Round 7b", 4],
+      ["r7c", "Round 7c", 4],
+      ["r7d", "Round 7d", 4],
+      ["r8a", "Round 8a", 4],
+      ["r8b", "Round 8b", 4],
+      ["r8c", "Round 8c", 4],
+      ["r8d", "Round 8d", 4],
+      ["r8e", "Round 8e", 4],
+      ["r8f", "Round 8f", 4],
+      ["r9a", "Round 9a", 4],
+      ["r9b", "Round 9b", 4],
+      ["r9c", "Round 9c", 4],
+      ["r9d", "Round 9d", 4]
+    ],
+    "December · rounds 10–19": [
+      ["r10a", "Round 10a", 4],
+      ["r10b", "Round 10b", 4],
+      ["r10c", "Round 10c", 4],
+      ["r11a", "Round 11a", 4],
+      ["r11b", "Round 11b", 4],
+      ["r11c", "Round 11c", 4],
+      ["r11d", "Round 11d", 4],
+      ["r11e", "Round 11e", 4],
+      ["r11f", "Round 11f", 4],
+      ["r12a", "Round 12a", 4],
+      ["r12b", "Round 12b", 4],
+      ["r12c", "Round 12c", 4],
+      ["r12d", "Round 12d", 4],
+      ["r12e", "Round 12e", 4],
+      ["r12f", "Round 12f", 4],
+      ["r13a", "Round 13a", 4],
+      ["r13b", "Round 13b", 4],
+      ["r13c", "Round 13c", 4],
+      ["r13d", "Round 13d", 4],
+      ["r13e", "Round 13e", 4],
+      ["r13f", "Round 13f", 4],
+      ["r14a", "Round 14a", 4],
+      ["r14b", "Round 14b", 4],
+      ["r14c", "Round 14c", 4],
+      ["r15a", "Round 15a", 4],
+      ["r15b", "Round 15b", 4],
+      ["r15c", "Round 15c", 4],
+      ["r16a", "Round 16a", 4],
+      ["r16b", "Round 16b", 4],
+      ["r16c", "Round 16c", 4],
+      ["r17a", "Round 17a", 4],
+      ["r17b", "Round 17b", 4],
+      ["r18a", "Round 18a", 4],
+      ["r18b", "Round 18b", 4],
+      ["r19a", "Round 19a", 4],
+      ["r19b", "Round 19b", 4]
+    ],
+    "December · hand-placed mesh": [
+      ["cage-a", "Pass 1", 4],
+      ["cage-b", "Pass 2", 4],
+      ["cage-c", "Pass 3", 4],
+      ["cage-d", "Pass 4", 4],
+      ["cage-e", "Pass 5", 4],
+      ["cage-f", "Pass 6", 4],
+      ["cage-g", "Pass 7", 4],
+      ["cage-h", "Pass 8", 4],
+      ["cage-i", "Pass 9", 4],
+      ["cage-j", "Pass 10", 4],
+      ["cage-k", "Pass 11", 4],
+      ["cage-l", "Pass 12", 4],
+      ["cage-m", "Pass 13", 4],
+      ["cage-n", "Pass 14", 4]
+    ],
+    "December · feature studies": [
+      ["cage-o", "Pass 15", 4],
+      ["cage-p", "Ear shell", 4],
+      ["cage-q", "Jaw bevel", 4],
+      ["cage-r", "Inner ear", 4],
+      ["cage-s", "Eyelids", 4],
+      ["cage-t", "Nose & lips", 4],
+      ["cage-u", "Freckles", 4],
+      ["cage-v", "Hair sweep", 4],
+      ["cage-w", "Knot folds", 4],
+      ["cage-x", "Ear angle", 4],
+      ["cage-y", "Lid roll", 4],
+      ["cage-z", "Helix", 4],
+      ["cage-aa", "Loose locks", 4],
+      ["cage-ab", "Silhouettes", 4],
+      ["cage-ac", "Gaze", 4],
+      ["cage-ad", "Jaw planes", 4],
+      ["cage-ae", "Final bust", 4],
+      ["previous-rig", "Previous rig", 4]
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 {
-  "sha256": "74f5d840917b91df867cbe1085636b0baef605fca8f97add9baccb2b34c5b2c4",
-  "bytes": 3268496,
+  "sha256": "8dca848005bce4a7448977c6833faa047889a98a9f5e02eaaa26f6bf76787549",
+  "bytes": 2782744,
   "bones": 32,
-  "triangles": 45777,
+  "triangles": 29787,
   "samples": 1201,
   "sourceScale": 1.8,
   "maxGripError": 0.0007093326755906946,
@@ -16,5 +16,5 @@
   "maxSoleClearance": 0.0004990956301774725,
   "maxSoleDrift": 0.000010440652160162518,
   "maxKneeTwist": 1.0106459234841571e-7,
-  "maxRigidPlacementError": 7.64515312202008e-7
+  "maxRigidPlacementError": 7.89172340144881e-7
 }

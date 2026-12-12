@@ -10,11 +10,63 @@ export const FOG_COLOR = 0xdfe5d4;
 // normals from screen-space derivatives in the fragment shader. Waves are
 // computed from world-space position, so the plane can be recentred on the
 // boat each frame without the pattern swimming.
-function makeWater(scene) {
+// Render only the baked riverbanks into a small mirror. Project through the
+// last mirror camera so the reflection stays anchored between refreshes.
+function riverMirror() {
+  const target = new THREE.WebGLRenderTarget(512, 288);
+  const mirror = new THREE.PerspectiveCamera();
+  const matrix = new THREE.Matrix4();
+  const banks = new THREE.ShaderMaterial({
+    vertexColors: true, side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec3 tint;
+      varying float height;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.);
+        height = world.y;
+        tint = color;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      varying vec3 tint;
+      varying float height;
+      void main() {
+        if (height < 0.) discard;
+        gl_FragColor = vec4(tint, 1.);
+      }`,
+  });
+  let next = 0;
+  function draw(renderer, scene, camera, now) {
+    if (now < next) return;
+    next = now + 1000/30;
+    mirror.copy(camera);
+    mirror.layers.set(1);
+    mirror.position.y *= -1;
+    mirror.quaternion.x *= -1;
+    mirror.quaternion.z *= -1;
+    mirror.projectionMatrix.elements[9] *= -1;
+    mirror.updateMatrixWorld();
+    matrix.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+    const alpha = renderer.getClearAlpha();
+    renderer.setRenderTarget(target);
+    renderer.setClearAlpha(0);
+    scene.overrideMaterial = banks;
+    renderer.render(scene, mirror);
+    scene.overrideMaterial = null;
+    renderer.setRenderTarget(null);
+    renderer.setClearAlpha(alpha);
+  }
+  return { texture:target.texture, matrix, draw };
+}
+
+function makeWater(scene, mirror) {
   const geo = new THREE.PlaneGeometry(1000, 1000, 150, 150);
   geo.rotateX(-Math.PI / 2);
   const uniforms = {
     uTime: { value: 0 },
+    uMirror: { value: mirror.texture },
+    uReflect: { value: mirror.matrix },
+    uWake: { value: new THREE.Vector3() },
     uDeep: { value: new THREE.Color(0x2f6470) },
     uShallow: { value: new THREE.Color(0x6fa8a4) },
     uSky: { value: new THREE.Color(0xcfe3da) },
@@ -26,10 +78,13 @@ function makeWater(scene) {
   const matw = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: /* glsl */`
+      uniform mat4 uReflect;
       uniform float uTime;
-      varying vec3 vW;
+      varying vec4 vReflect;
+      varying vec3 vW, vLocal;
       void main(){
         vec4 w = modelMatrix * vec4(position, 1.0);
+        vReflect = uReflect * w;
         float X = w.x;
         float Z = w.z;
         w.y +=
@@ -37,13 +92,21 @@ function makeWater(scene) {
         + 0.050*sin(X*0.04909 - Z*0.117 + uTime*0.55)
         + 0.030*sin(X*0.28225 + Z*0.04  - uTime*1.25)
         + 0.016*sin(X*0.49087 - Z*0.36  + uTime*1.7);
+        // Keep water at the oar datum near the scull. Even the first
+        // ring of vertices is over six metres from the centre.
+        w.y *= smoothstep(9.5, 24.0, length(position.xz));
+        vLocal = position;
         vW = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
+      uniform float uTime;
+      uniform sampler2D uMirror;
+      uniform vec3 uWake;
       uniform vec3 uDeep, uShallow, uSky, uSunDir, uFogColor;
       uniform float uFogNear, uFogFar;
-      varying vec3 vW;
+      varying vec4 vReflect;
+      varying vec3 vW, vLocal;
       void main(){
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
         if (n.y < 0.0) n = -n;
@@ -52,9 +115,29 @@ function makeWater(scene) {
         vec3 vdir = normalize(cameraPosition - vW);
         float fres = pow(1.0 - clamp(dot(n, vdir), 0.0, 1.0), 2.5);
         col = mix(col, uSky, fres*0.7);
+        vec2 uv = .5 + .5*vReflect.xy/vReflect.w;
+        float rippleX = sin(2.4*vW.x + 4.8*vW.z + uTime*1.7);
+        float rippleY = sin(5.3*vW.x - 1.7*vW.z - uTime*1.3);
+        uv += vec2(.002*rippleX, .005*rippleY + .002*rippleX);
+        vec4 bank = texture2D(uMirror, uv);
+        vec2 border = smoothstep(vec2(0.), vec2(.04), min(uv, 1.-uv));
+        float strength = border.x*border.y*bank.a*(.22 + .42*fres);
+        col = mix(col, bank.rgb*vec3(.65,.78,.85), strength);
         vec3 r = reflect(-uSunDir, n);
         float spec = pow(clamp(dot(r, vdir), 0.0, 1.0), 90.0);
         col += vec3(1.0, 0.95, 0.82) * spec * 0.45;
+        // Two thin crests spreading aft, broken up by passing ripples.
+        float aft = 4.0 - dot(vLocal.xz, uWake.xy);
+        if (aft > 0.0 && aft < 17.0 && uWake.z > 0.0) {
+          float side = dot(vLocal.xz, vec2(-uWake.y, uWake.x));
+          float ripple = sin(5.0*aft - uTime*7.0 + side*3.0);
+          float edge = abs(side) - .17*aft - .04*ripple;
+          float width = .045 + .016*aft;
+          float ridge = 1.0 - smoothstep(.0,width,abs(edge));
+          ridge += .46*(1.0 - smoothstep(.0,width,abs(edge + width*2.3)));
+          float fade = smoothstep(.0,1.4,aft)*(1.0 - smoothstep(3.0,17.0,aft));
+          col = mix(col,uSky,ridge*fade*uWake.z*(.22+.075*ripple));
+        }
         float fog = smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW));
         col = mix(col, uFogColor, fog);
         gl_FragColor = vec4(col, 1.0);
@@ -317,7 +400,8 @@ class FXPools {
 // the boat each frame; the riverbanks themselves live in course.js.
 export class World {
   constructor(scene) {
-    this.water = makeWater(scene);
+    this.mirror = riverMirror();
+    this.water = makeWater(scene, this.mirror);
     this.sky = makeSky(scene);
     this.mountains = makeMountains(scene);
     this.cloudsG = makeClouds(scene);
@@ -325,9 +409,10 @@ export class World {
     this.time = 0;
   }
 
-  update(dt, anchor) {
+  update(dt, anchor, heading, speed) {
     this.time += dt;
     this.water.uniforms.uTime.value = this.time;
+    this.water.uniforms.uWake.value.set(Math.cos(heading), -Math.sin(heading), clamp((speed - .4) / 3, 0, 1));
     this.water.mesh.position.set(anchor.x, 0, anchor.z);
     this.sky.position.set(anchor.x, 0, anchor.z);
     this.mountains.position.set(anchor.x, 0, anchor.z);

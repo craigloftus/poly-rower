@@ -1,18 +1,21 @@
 # Character authoring
 
-The active cast is Kai, June, Sol and Ada. Their original generated illustrations
+The active cast is Kai, June, Sol, Ada and Finn. Their original generated illustrations
 in this directory define identity and supply the opening selector portraits.
 Mira is retired; her old editable source is retained as an archive.
 
-All four characters use June's approved body, skeleton, skin weights and exact
-rowing animation. Kai, Sol and Ada retain their individually refined heads.
-`shared-cast/cast.json` chooses each head, skin tone, top colour and fixed chest
-variant. Kai uses the flatter variant; June, Sol and Ada use June's approved
-shape. The choice is internal, with no user-facing controls or runtime morphs.
+Both body meshes use June's approved skeleton, skin weights and exact
+rowing animation. [June’s head](shared-cast/june-head.md) is built from the
+portrait and turnaround drawings. Kai, Sol, Ada and Finn use
+the same facial topology with individual proportions, hair and pigment.
+`shared-cast/cast.json` selects the body, head, skin tone and kit at build time.
+June keeps the flatter chest on the female base. Ada and Sol retain the original
+shape. Sol’s androgynous portrait and silhouette remain unchanged.
 
-The body geometry stays unchanged outside the small neck join and the selected
-chest region. Shared shoulders, hips, limbs, hands and shoes keep the same
-validated proportions and deformation. All four use June's boat fit.
+Kai and Finn use [a separate male mesh](../../scripts/build-male-body.py).
+The clavicles, shoulders, upper arms, rib cage, waist, hips, thighs and calves
+are shaped in the rest pose. Both meshes share the boat fit. The grip,
+seat contact, feet and rowing action stay fixed.
 
 ## Source to sculpt
 
@@ -24,15 +27,15 @@ and [modelling lessons](../modelling-notes.md). The main lessons are:
   replace modelling. Compare the same viewing angle as the original.
 - Weld and fair the neck join. Inspect standing geometry before blaming a fold
   on the rig.
-- Cut clothing boundaries into the surface so adjacent materials share edges.
+- Map the singlet, shorts and shoes on the resting body so the cloth follows the skin.
 - Use clean albedo, shallow convex eyes and real lighting. Preserve intentional
   pigment such as freckles; remove baked shadows and reflections.
 - Keep the original simplified joined-finger hands and wrist transition.
 
-`shared-cast/` contains the approved body master, compact head-only inputs,
+`shared-cast/` contains the two body masters, compact head-only inputs,
 editable assembled characters, raw exports and a hashed manifest. The earlier
 `candidates/<id>/` packages document the separately reconstructed bodies and
-head refinement work; they are historical studies and head provenance.
+head refinement work. These files are historical studies.
 New builds need no inference caches or model weights.
 
 ## Sculpt to rowing animation
@@ -50,7 +53,7 @@ hands-away, torso swing and slide, with continuous handle velocity.
 
 `src/rowing-fit.js` supplies the same June handle geometry and slider travel for
 every character. Body identity checks compare exported positions, weights and
-triangles outside the declared variant regions; animation tracks are compared
+triangles after applying the declared bind mapping. Animation tracks are compared
 exactly with the approved June export.
 
 ## Review and delivery
@@ -76,16 +79,19 @@ Original illustration portraits remain
 independent of model-rendered review images.
 
 ```sh
+npm run characters:heads
 npm run characters:build
+blender -b --factory-startup --python-exit-code 1 --python scripts/shared-cast-render.py -- june
 # Inspect the shared-cast review renders before installing:
 npm run characters:install
 npm run characters:validate
+npm run characters:validate-mesh
 npm test
 npm run build
 ```
 
 The build runs background Blender and exported-body/animation validation. The
-installer compresses and checks all four exports before replacing any app asset.
+installer compresses and checks all five exports before replacing any app asset.
 It also installs editable `.blend` files and records delivered hashes in
 `validation/characters/installed/manifest.json`. June's original authoring chain
 remains available through `june:build` and `june:install`. Do not run the historical

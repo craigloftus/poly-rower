@@ -12,17 +12,25 @@
   "characters": [
     {
       "id": "june",
-      "chestVariant": "approved",
-      "skinColour": "approved June albedo",
+      "chestVariant": "flat",
+      "skinColour": [
+        241,
+        189,
+        156
+      ],
       "topColour": [
         177,
         89,
         56
-      ]
+      ],
+      "headScale": 0.89,
+      "headLift": 0.024,
+      "headCut": 0.328,
+      "body": "female"
     },
     {
       "id": "kai",
-      "chestVariant": "flat",
+      "chestVariant": "athletic",
       "skinColour": [
         171,
         115,
@@ -33,8 +41,10 @@
         109,
         64
       ],
-      "headScale": 0.8,
-      "headCut": 0.334
+      "headScale": 0.91,
+      "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "male"
     },
     {
       "id": "sol",
@@ -49,8 +59,10 @@
         174,
         51
       ],
-      "headScale": 0.82,
-      "headCut": 0.328
+      "headScale": 0.87,
+      "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "female"
     },
     {
       "id": "ada",
@@ -65,8 +77,28 @@
         142,
         171
       ],
-      "headScale": 0.92,
-      "headCut": 0.328
+      "headScale": 0.895,
+      "headCut": 0.328,
+      "headLift": 0.024,
+      "body": "female"
+    },
+    {
+      "id": "finn",
+      "chestVariant": "athletic",
+      "skinColour": [
+        231,
+        174,
+        136
+      ],
+      "topColour": [
+        35,
+        109,
+        112
+      ],
+      "headScale": 0.91,
+      "headLift": 0.024,
+      "headCut": 0.328,
+      "body": "male"
     }
   ]
 }

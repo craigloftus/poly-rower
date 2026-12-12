@@ -28,65 +28,91 @@ export const G = {
 // Stroke cycle state machine + hull physics.
 // phase p in [0,1) of either 'drive' or 'rec'. Holding space (or a queued
 // tap) carries the recovery through to the catch; the drive always completes.
+function thrustAt(mode, p) {
+  return mode === 'drive' ? Math.sin(Math.PI * Math.min(p * 1.05, 1)) ** 1.15 : 0;
+}
+
 export class Stroke {
   constructor() {
-    this.mode = 'rec';
-    this.p = G.restPoint;
-    this.dist = 0;
-    this.v = 0;
-    this.time = 0;
-    this.lastCatch = null;
-    this.spm = 0;
-    this.tempo = 1; // duration multiplier, used to match a real machine's rate
+    this.reset();
   }
 
   reset() {
-    this.mode = 'rec'; this.p = G.restPoint;
-    this.dist = 0; this.v = 0; this.spm = 0; this.lastCatch = null;
+    this.mode = 'rec';
+    this.p = G.restPoint;
+    this.dist = this.v = this.time = this.spm = 0;
+    this.lastCatch = null;
+    this.tempo = 1;
+    this.rate = 24;
+    this.sliding = false;
   }
 
   catchNow() {
     if (this.mode === 'drive') return;
     this.mode = 'drive';
+    this.sliding = false;
     this.p = 0;
     if (this.lastCatch != null) this.spm = 60 / (this.time - this.lastCatch);
     this.lastCatch = this.time;
   }
 
-  update(dt, input) {
-    this.time += dt;
-    const want = input.held || input.queued;
+  update(dt, input, machine = null) {
+    // Keep fractional frames at both boundaries. A recovery already past
+    // hands-away must reach its catch even if the key is released.
+    this.tempo = machine?.spm > 8 ? clamp(24 / machine.spm, .55, 1.6) : 1;
+    const pace = machine?.live && machine.pace;
+    const steps = Math.ceil(dt * 120);
+    for (let i = 0; i < steps; i++) {
+      const step = dt / steps;
+      this.advance(step, input, !!machine);
+      const drag = .028 * this.v + .062 * this.v * this.v;
+      const powered = pace && this.lastCatch !== null && this.time - this.lastCatch < 4;
+      this.v = powered ? 500 / pace : Math.max(0, this.v + (thrustAt(this.mode, this.p) * 5 - drag) * step);
+      this.dist += this.v * step;
+    }
+    return this.pose();
+  }
 
+  advance(dt, input, machine) {
+    const want = input.held || input.queued;
+    const drive = G.driveDur * this.tempo;
+    // Manual cadence changes the slide, keeping the drive length stable.
+    // From easy oars only the remaining fraction of the slide is needed.
+    const recovery = machine ? G.recDur * this.tempo
+      : this.lastCatch === null ? 1.08 : 60 / this.rate - G.driveDur;
+    let left = dt;
     if (this.mode === 'drive') {
-      this.p += dt / (G.driveDur * this.tempo);
-      if (this.p >= 1) { this.p = 0; this.mode = 'rec'; }
-    } else {
-      const rec = G.recDur * this.tempo;
-      if (this.p < G.restPoint) {
-        // extraction + hands-away always completes
-        this.p = Math.min(this.p + dt / rec, want ? 1 : G.restPoint);
-      } else if (want) {
-        this.p += dt / rec;
-      }
-      if (this.p >= 1) {
-        this.p = 0; this.mode = 'drive'; input.queued = false;
-        if (this.lastCatch != null) {
-          this.spm = 60 / (this.time - this.lastCatch);
-        }
-        this.lastCatch = this.time;
+      const remaining = (1 - this.p) * drive;
+      if (left < remaining) {
+        this.p += left / drive;
+        left = 0;
+      } else {
+        left -= remaining;
+        this.mode = 'rec';
+        this.p = 0;
       }
     }
+    if (this.mode === 'rec') {
+      const next = this.p + left / recovery;
+      if (!machine && want && next >= G.restPoint) this.sliding = true;
+      if (machine) {
+        // Feather and slide between monitor pulses, waiting just short
+        // of entry. Only a real pulse can start another machine stroke.
+        if (this.lastCatch !== null) this.p = Math.min(next, 1);
+      } else if (!this.sliding) {
+        // A disconnected monitor may have left us waiting at the catch.
+        if (this.p < G.restPoint) this.p = Math.min(next, G.restPoint);
+      } else if (next >= 1) {
+        const over = (next - 1) * recovery;
+        this.time += dt - over;
+        this.catchNow();
+        this.p = over / drive;
+        input.queued = false;
+        dt = over;
+      } else this.p = next;
+    }
+    this.time += dt;
     if (this.lastCatch != null && this.time - this.lastCatch > 4) this.spm = 0;
-
-    const pose = this.pose();
-
-    // hull physics: thrust during drive vs linear + quadratic drag
-    const drag = 0.028 * this.v + 0.062 * this.v * Math.abs(this.v);
-    this.v += (pose.thrust * 5.0 - drag) * dt;
-    if (this.v < 0) this.v = 0;
-    this.dist += this.v * dt;
-
-    return pose;
   }
 
   // Maps phase to body/oar targets with realistic sequencing:
@@ -102,7 +128,7 @@ export class Stroke {
       oar = lerp(g.oarCatch, g.oarFinish, easeSin(d));
       blade = lerp(-0.02, g.bladeDrive, smooth(0, 0.12, d));
       feather = 0;
-      thrust = Math.pow(Math.sin(Math.PI * Math.min(d * 1.05, 1)), 1.15);
+      thrust = thrustAt(this.mode, d);
     } else {
       const r = this.p;
       // hands away first, then body over, then slide -- the seat (and the

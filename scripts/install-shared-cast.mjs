@@ -26,4 +26,4 @@ for(const character of installed) {
   copyFileSync(`${source}/${character.editableBlend}`,`art/characters/${character.id}.blend`);
 }
 writeFileSync('validation/characters/installed/manifest.json',JSON.stringify({characters:installed},null,2)+'\n');
-console.log('Installed four characters using the approved shared June body and RowingCycle.');
+console.log(`Installed ${installed.length} characters using the two body meshes and the approved RowingCycle.`);

@@ -110,20 +110,18 @@ Chromium. Record its hash with the timings; repeat after a new final export.
 Desktop 120 fps is useful regression evidence, not a measurement of a Pixel 8's
 sustained speed or temperature.
 
-## Shared body decision
+## Two bodies on the rowing rig
 
-After refining separate bodies, the user chose a simpler production architecture:
-one approved June body and rig, character-specific heads, skin tones and singlet
-colours, plus two fixed chest variants. Keep the useful head work, but stop
-re-solving shoulders, hips, hands and rowing motion for each character. The
-chest choice belongs in source configuration, not the character-selection UI.
+The cast now has male and female rest meshes. Keep both on the approved June
+skeleton and two-second action. Author proportions on the standing mesh,
+transport the normals through the local deformation and keep the original
+garment coordinates. Broadening shoulders by scaling the entire model would
+also move the grip and change how the shoes sit on the stretcher.
 
-Reuse the exact approved weights and clip. New heads attach through a small
-welded neck bridge, aligned by facial landmarks rather than hairstyle height.
-The flatter chest is a bounded static sculpt with a rounded ribcage; it must not
-alter the waist, shoulders or limbs or morph during animation. Check shared-body
-vertices and weights against June outside the explicit changed regions. This
-reduces future animation regressions and keeps the cast visually consistent.
+Check the male export against the approved rig with the generated rest
+mapping. Compare the female base directly outside the neck and declared
+chest adjustment. Compare every track on both and test physical contact in
+motion. Keep server and runtime code free of character-specific pose changes.
 
 When attaching a head, traverse the actual cut-edge loop. Sorting boundary
 vertices by angle can reorder small concavities and produce serrated seams even

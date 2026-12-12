@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "characters:sample": "node scripts/sample-stroke.mjs",
+    "characters:heads": "node scripts/build-native-cast.mjs --heads",
     "characters:build": "node scripts/build-native-cast.mjs",
     "june:build": "node scripts/build-final-june.mjs",
     "june:install": "node scripts/install-final-june.mjs",

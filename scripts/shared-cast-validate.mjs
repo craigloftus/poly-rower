@@ -1,4 +1,4 @@
-// Exported protected surfaces and every animation sample must match approved June.
+// Compare each bind surface and every animation sample to the approved rig.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -14,15 +14,22 @@ const B=new Matrix4().set(0,0,-1,0,0,1,0,0,1,0,0,0,0,0,0,1);
 const hip=new Vector3(...layout.hipSource).applyMatrix4(B);
 const inverse=new Matrix4().makeTranslation(...layout.hipRest).multiply(new Matrix4().makeScale(layout.scale,layout.scale,layout.scale)).multiply(new Matrix4().makeTranslation(-hip.x,-hip.y,-hip.z)).multiply(B).invert();
 async function load(file){const b=readFileSync(file);return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(()=>({name:'NoTextures',loadTexture:()=>Promise.resolve(new Texture())})).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');}
-const base=await load(`${root}/june.glb`);
-function protectedSurface(scene,chestVariant){
+const base=await load(config.sourceGLB);
+const data=readFileSync(`${root}/male-bind-map.bin`);
+const pairs=new Float32Array(data.buffer,data.byteOffset,data.byteLength/4);
+const maleBind=new Map();
+for(let i=0;i<pairs.length;i+=6) maleBind.set(pairs.subarray(i,i+3).join(','),pairs.subarray(i+3,i+6));
+assert.equal(maleBind.size,pairs.length/6,'Ambiguous male rest mapping');
+function protectedSurface(scene,chestVariant,bind){
  const vertices=new Map(),triangles=new Set();let count=0;
  scene.updateMatrixWorld(true);
  scene.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;
   const g=mesh.geometry,p=g.attributes.position,w=g.attributes.skinWeight,j=g.attributes.skinIndex;
   const keys=[];
   for(let i=0;i<p.count;i++){
-   const position=[p.getX(i),p.getY(i),p.getZ(i)],source=new Vector3(...position).applyMatrix4(inverse);
+   const raw=[p.getX(i),p.getY(i),p.getZ(i)];
+   const position=bind?.get(raw.join(',')) ?? raw;
+   const source=new Vector3(...raw).applyMatrix4(inverse);
    const weights=Array.from({length:4},(_,k)=>[mesh.skeleton.bones[j.array[i*4+k]].name,w.array[i*4+k]]).filter(v=>v[1]>0).sort((a,b)=>a[0].localeCompare(b[0]));
    const torso=weights.filter(v=>['spine','torso'].includes(v[0])).reduce((n,v)=>n+v[1],0);
    const chest=chestVariant==='flat'&&torso>.998&&Math.abs(source.x)<.087001&&source.y>.114999&&source.y<.270001&&source.z>.017999;
@@ -39,13 +46,16 @@ for(const c of manifest.characters){
  const a=new Map(base.animations[0].tracks.map(t=>[t.name,t])),b=new Map(asset.animations[0].tracks.map(t=>[t.name,t]));
  assert.equal(a.size,b.size);
  for(const[name,t]of a){const u=b.get(name);assert(u,`Missing June track ${name}`);assert.deepEqual(u.times,t.times,`${c.id} track times ${name}`);assert.deepEqual(u.values,t.values,`${c.id} track values ${name}`);}
- const source=protectedSurface(base.scene,c.chestVariant),target=protectedSurface(asset.scene,c.chestVariant);
+ const source=protectedSurface(base.scene,c.chestVariant,c.body==='male' ? maleBind : null);
+ const target=protectedSurface(asset.scene,c.chestVariant);
+ assert.equal(c.bodySha256,createHash('sha256').update(readFileSync(`${root}/${c.bodySource}`)).digest('hex'));
  let maxWeightDelta=0;
  for(const[p,weights]of source.vertices){const actual=target.vertices.get(p);assert(actual,`${c.id} altered approved body position ${p}`);assert.deepEqual(actual,weights,`${c.id} altered approved weights at ${p}`);}
  for(const tri of source.triangles)assert(target.triangles.has(tri),`${c.id} altered approved body triangle`);
+ assert.equal(target.triangles.size,source.triangles.size,`${c.id} unexpected body triangles`);
  for(const p of target.vertices.keys())assert(source.vertices.has(p),`${c.id} added geometry outside head/chest`);
  const clip={passed:true,tracks:a.size,method:'Exact Float32 equality of every approved June track time and value'};
- const identity={...c.bodyIdentityCheck,passed:true,exportedProtectedVertices:source.vertices.size,exportedProtectedTriangles:source.triangles.size,exportedPositionDelta:0,exportedWeightDelta:maxWeightDelta};
+ const identity={...c.bodyIdentityCheck,passed:true,exportedProtectedVertices:source.vertices.size,exportedProtectedTriangles:source.triangles.size,remappedBodyVertices:c.body==='male'?maleBind.size:0,exportedPositionDelta:0,exportedWeightDelta:maxWeightDelta};
  c.clipIdentityCheck=clip;c.bodyIdentityCheck=identity;
  assert.equal(c.sha256,createHash('sha256').update(readFileSync(`${root}/${c.file}`)).digest('hex'));
  mkdirSync(`${out}/${c.id}`,{recursive:true});writeFileSync(`${out}/${c.id}/export-identity.json`,JSON.stringify({body:identity,clip},null,2)+'\n');

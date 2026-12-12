@@ -42,3 +42,14 @@ validation/characters/delivery/
 art/characters/kai-sculpt.blend
 art/characters/sol-sculpt.blend
 art/characters/ada-sculpt.blend
+
+# Keep the small shared-rig reports and the two installed review views per rower.
+!validation/characters/shared-cast/*/export-identity.json
+!validation/characters/shared-cast/*/measurements.json
+!validation/characters/shared-cast/*/report.json
+!validation/characters/shared-cast/*/blender-parity.json
+!validation/characters/shared-cast/*/grip-report.json
+!validation/characters/installed/*/*.glb.json
+!validation/characters/installed/*/report.json
+!validation/characters/installed/*/live-finish.png
+!validation/characters/installed/*/live-profile.png

@@ -4,22 +4,27 @@
   "characters": [
     {
       "id": "kai",
-      "sha256": "d1e376fbb3bebf9a8c9e039998fb54e896d29f5036404ce55ffd9192ad1f69d9",
+      "sha256": "e3a525cac064e93ba5b05d36f1017f0418b57af386cf1d091a3b07f3bd275707",
       "reloadPersisted": true
     },
     {
       "id": "june",
-      "sha256": "74f5d840917b91df867cbe1085636b0baef605fca8f97add9baccb2b34c5b2c4",
+      "sha256": "8dca848005bce4a7448977c6833faa047889a98a9f5e02eaaa26f6bf76787549",
       "reloadPersisted": true
     },
     {
       "id": "sol",
-      "sha256": "c45fc5b409178e09d19d19a4e37aef525a9d73b0b37c8e059d8002dbc6a5da3a",
+      "sha256": "8e84216ec76c98695b0b4037557f2326245992bcbbb6b75cdf617d1e6c84b2d5",
       "reloadPersisted": true
     },
     {
       "id": "ada",
-      "sha256": "3c86bea633af6e2fd1a46e79e869360c60dc29871d8e6c0b5f8c1514c445d8f0",
+      "sha256": "173dc98a34c95a2b6691057b5042e3a6fab19894d77a738812376c0a3418f906",
+      "reloadPersisted": true
+    },
+    {
+      "id": "finn",
+      "sha256": "c043af8346c6288ce74e153bffd159ed1f5fb550e22ef4a757fdb60f44f8db41",
       "reloadPersisted": true
     }
   ]

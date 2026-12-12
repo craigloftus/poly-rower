@@ -1,3 +1,4 @@
+import {CHARACTERS} from '../src/characters.js';
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ const url = process.env.PROFILE_URL || 'http://127.0.0.1:5176/rower-fable/?perf=
 const label = process.env.PROFILE_LABEL || 'headless-native';
 const output = 'validation/performance';
 const character = process.env.PROFILE_CHARACTER || 'june';
-assert(['kai', 'june', 'sol', 'ada'].includes(character));
+assert(CHARACTERS.some(({id})=>id===character));
 const candidate = process.env.PROFILE_ASSET && await readFile(process.env.PROFILE_ASSET);
 const poseModule = process.env.PROFILE_POSE_MODULE;
 await mkdir(output, { recursive: true });

@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { batchScenery } from './static-batch.js';
 import { mat, rng } from './util.js';
-import { jitterGeo, makeTree, cmat, GREENS, DARKGREENS } from './scenery.js';
+import { LEG, landmark } from './river-route.js';
+import { makeLandmark } from './landmarks.js';
+import { jitterGeo, makeTree, makePine, cmat, GREENS, DARKGREENS } from './scenery.js';
 
 // The river: a meandering centreline parameterised by distance rowed (s).
 // The boat travels through a static world; bank scenery is generated in
 // deterministic chunks around the visible stretch and discarded behind.
 
 export const RIVER_HALF = 15;   // centreline to bank waterline, metres
-const CHUNK = 120;
+export const CHUNK = 120;
 const VIEW_AHEAD = 540;
 const VIEW_BEHIND = 160;
-const MARKER_EVERY = 100;
-const START = 300;              // river behind the start line, so 0 m isn't a lake edge
+const MARKER_EVERY = 50;
+export const START = 300;              // river behind the start line, so 0 m isn't a lake edge
 
 // ----------------------------------------------------------- centreline ----
 // gentle heading meanders; min turn radius ~180 m so an 8 m shell looks fine
@@ -106,14 +108,33 @@ export function buildChunk(ci) {
   const s0 = ci * CHUNK, s1 = s0 + CHUNK;
   const W = RIVER_HALF;
   const reedXf = [];
+  // Include neighbours in the exclusion zone, even across a chunk seam.
+  const sites = [];
+  for (let i = Math.max(0, Math.floor((s0-START)/LEG)); i*LEG+START < s1+40; i++) {
+    const site = landmark(i);
+    const sw = START + site.distance + (i === 0 ? 33 : 0);
+    sites.push({ ...site, sw });
+    if (sw < s0 || sw >= s1) continue;
+    const model = makeLandmark(site.kind);
+    const lateral = [18, 0, 21, 16][site.kind];
+    place(model, sw, lateral * site.side, site.side === 1 ? Math.PI : 0);
+    g.add(model);
+  }
+  const zone = landmark(Math.max(0, Math.round(((s0+s1)/2-START)/LEG))).kind;
+  const meadow = zone === 2, forest = zone === 3;
 
   for (const side of [-1, 1]) {
+    const clear = (s, radius) => sites.every(site =>
+      (site.kind !== 1 && side !== site.side) || Math.abs(site.sw - s) > radius);
     // shore slope rises out of the water, then the near shelf and far band;
     // shared edge expressions keep everything continuous across chunks
     const shoreTop = (s) => 0.34 + hash(s, side + 2) * 0.22;
     const shelfTop = (s) => 1.5 + hash(s, side) * 1.4;
-    g.add(ribbon(side, s0, s1, W - 4.5, W - 1,
-      (s, edge) => edge ? shoreTop(s) : -0.55, 0x7da25e));
+    const sand = s => .085 + hash(s, side + 7) * .11;
+    g.add(ribbon(side, s0, s1, W - 4.5, W - 2.2,
+      (s, edge) => edge ? sand(s) : -.55, 0xc7b486));
+    g.add(ribbon(side, s0, s1, W - 2.2, W - 1,
+      (s, edge) => edge ? shoreTop(s) : sand(s), 0x7da25e));
     g.add(ribbon(side, s0, s1, W - 1, W + 42,
       (s, edge) => edge ? shelfTop(s) : shoreTop(s), 0x86ac63));
     g.add(ribbon(side, s0, s1, W + 42, W + 150,
@@ -125,7 +146,12 @@ export function buildChunk(ci) {
         jitterGeo(new THREE.IcosahedronGeometry(1, 1), r, 0.18),
         cmat(GREENS[(r() * GREENS.length) | 0]));
       mound.scale.set(9 + r() * 10, 2.2 + r() * 2.6, 5 + r() * 5);
-      place(mound, s0 + (i + r() * 0.9) * (CHUNK / 4), side * (W + 5 + r() * 12), r() * Math.PI);
+      const along = s0 + (i + r() * .9) * CHUNK/4;
+      // Allow for the long axis when a mound turns across the bank.
+      const bank = W + (clear(along, 27) ? 5 : 32) + r()*12;
+      const yaw = r()*Math.PI;
+      const radius = Math.hypot(mound.scale.x*Math.sin(yaw), mound.scale.z*Math.cos(yaw));
+      place(mound, along, side * Math.max(bank, W + radius*1.1 - 2), yaw);
       mound.position.y = -0.5;
       g.add(mound);
     }
@@ -141,14 +167,27 @@ export function buildChunk(ci) {
     }
     // trees: a few denser groves plus scattered singles
     const grove = [s0 + r() * CHUNK, s0 + r() * CHUNK, s0 + r() * CHUNK];
-    for (let i = 0; i < 24; i++) {
-      const tree = makeTree(r, 1.6 + r() * 2.4);
+    for (let i = 0; i < (meadow ? 12 : forest ? 33 : 24); i++) {
+      const pine = forest || (zone === 1 && r() < .25);
+      const tree = pine ? makePine(r, 2.2 + r()*2.8) : makeTree(r, 1.6 + r()*2.4);
       const sT = i < 15
         ? grove[i % grove.length] + (r() - 0.5) * 22
         : s0 + r() * CHUNK;
-      place(tree, sT, side * (W + 3.5 + r() * 24), r() * Math.PI * 2);
-      tree.position.y = 0.5 + r() * 1.5;
+      const bank = (clear(sT, 14) ? 3.5 : 20) + r() * 20;
+      place(tree, sT, side * (W + bank), r() * Math.PI * 2);
+      tree.position.y = .19 + bank*.024;
       g.add(tree);
+    }
+    if (meadow) {
+      for (let i=0; i<46; i++) {
+        const sw = s0 + CHUNK*r();
+        if (!clear(sw, 8)) continue;
+        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), cmat(r() < .6 ? 0xe8bc50 : 0xb5bd58));
+        bush.scale.set(.7 + 2*r(), .4 + .48*r(), .8);
+        place(bush, sw, side * (W + 5*r()));
+        bush.position.y = .44;
+        g.add(bush);
+      }
     }
     // rocks settled into the shore slope, half in the water
     for (let i = 0; i < 4; i++) {
@@ -178,7 +217,29 @@ export function buildChunk(ci) {
     }
   }
 
-  batchScenery(g, 60);
+  // Regatta buoys stay in the water after passing. A taller striped pair
+  // marks every timed crossing. Keep the central 9 m free for the blades.
+  for (let sw = Math.ceil(s0/MARKER_EVERY)*MARKER_EVERY; sw < s1; sw += MARKER_EVERY) {
+    const gate = (sw-START) % LEG === 0;
+    for (const side of [-1,1]) {
+      const buoy = new THREE.Mesh(new THREE.IcosahedronGeometry(gate ? .34 : .21, 1),
+        cmat(gate ? 0xe97839 : 0xffcd62));
+      place(buoy, sw, side * 5);
+      buoy.position.y = .035;
+      g.add(buoy);
+      if (gate) {
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,.93,8),cmat(0xfff4cf));
+        place(spar, sw, side*5);
+        spar.position.y = .7;
+        g.add(spar);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.24,8),cmat(0xe97839));
+        place(cap, sw, side*5);
+        cap.position.y = 1.13;
+        g.add(cap);
+      }
+    }
+  }
+  batchScenery(g, 60, true);
   const reeds = new THREE.InstancedMesh(reedGeo, reedMat, reedXf.length);
   for (let i = 0; i < reedXf.length; i++) reeds.setMatrixAt(i, reedXf[i]);
   g.add(reeds);
@@ -196,23 +257,15 @@ function disposeGroup(g) {
 }
 
 // -------------------------------------------------------------- markers ----
-// subtle floating course markers every 100 m along the centreline; they
-// pop (sound via callback) and dissolve as the boat passes
-const markerRingGeo = new THREE.RingGeometry(0.95, 1.14, 24);
-markerRingGeo.rotateX(-Math.PI / 2);
-const markerGemGeo = new THREE.OctahedronGeometry(0.16, 0);
-
 class Markers {
   constructor(parent, onPop) {
     this.parent = parent;
     this.onPop = onPop;
-    this.list = [];
-    this.next = MARKER_EVERY;
+    this.next = LEG;
     this.finish = null;
   }
 
-  // the goal line: paper poles with golden pennants either side of the
-  // course and a wide ring on the water; dissolves once crossed
+  // Distance goals have their own flags and a line across the lane.
   setFinish(s) {
     if (this.finish) this.disposeFinish();
     if (s == null) return;
@@ -222,27 +275,27 @@ class Markers {
       color: 0xf2efe4, roughness: 0.9, flatShading: true, transparent: true,
     });
     const flagM = new THREE.MeshStandardMaterial({
-      color: 0xf2c87e, roughness: 0.8, flatShading: true, transparent: true,
+      color: 0xffb23d, roughness: 0.8, flatShading: true, transparent: true,
     });
     const flags = [];
     for (const sd of [-1, 1]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 1.5, 6), poleM);
-      pole.position.set(0, 0.72, sd * 4);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.055, 2.32, 6), poleM);
+      pole.position.set(0, 1.12, sd * 4.1);
       g.add(pole);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.13, 0.30), flagM);
-      flag.position.set(0, 1.36, sd * (4 - 0.17));
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.43, 0.87), flagM);
+      flag.position.set(0, 2.02, sd * 3.65);
       g.add(flag);
       flags.push(flag);
     }
-    const ringM = new THREE.MeshBasicMaterial({
-      color: 0xf2c87e, transparent: true, opacity: 0.30, depthWrite: false,
+    const lineM = new THREE.MeshBasicMaterial({
+      color: 0xffb23d, transparent: true, opacity: 0.68, depthWrite: false,
     });
-    const ringGeo = new THREE.RingGeometry(3.4, 3.75, 36);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ring = new THREE.Mesh(ringGeo, ringM);
-    ring.position.y = 0.05;
-    g.add(ring);
-    fade.push({ m: poleM, base: 1 }, { m: flagM, base: 1 }, { m: ringM, base: 0.30 });
+    const lineGeo = new THREE.PlaneGeometry(.28, 8.2);
+    lineGeo.rotateX(-Math.PI / 2);
+    const line = new THREE.Mesh(lineGeo, lineM);
+    line.position.y = 0.05;
+    g.add(line);
+    fade.push({ m: poleM, base: 1 }, { m: flagM, base: 1 }, { m: lineM, base: 0.68 });
     place(g, s + START, 0);
     this.parent.add(g);
     this.finish = { g, s, flags, fade, pop: -1 };
@@ -255,32 +308,20 @@ class Markers {
     this.finish = null;
   }
 
-  spawn(s) {
-    const g = new THREE.Group();
-    const ringM = new THREE.MeshBasicMaterial({
-      color: 0xfdf6e3, transparent: true, opacity: 0.32, depthWrite: false,
-    });
-    const ring = new THREE.Mesh(markerRingGeo, ringM);
-    ring.position.y = 0.05;
-    g.add(ring);
-    const gemM = new THREE.MeshBasicMaterial({
-      color: 0xf2c87e, transparent: true, opacity: 0.85, depthWrite: false,
-    });
-    const gem = new THREE.Mesh(markerGemGeo, gemM);
-    gem.position.y = 0.5;
-    g.add(gem);
-    place(g, s + START, 0);
-    this.parent.add(g);
-    this.list.push({ g, gem, ring, s, pop: -1, phase: s * 0.7 });
-  }
-
   update(dt, dist, time) {
-    while (this.next < dist + VIEW_AHEAD) { this.spawn(this.next); this.next += MARKER_EVERY; }
+    if (dist >= this.next) {
+      const line = Math.floor(dist / LEG) * LEG;
+      this.next = line + LEG;
+      if (!this.finish || Math.abs(this.finish.s - line) > 1) {
+        const {x,z} = frame(line);
+        this.onPop?.(new THREE.Vector3(x, 0, z));
+      }
+    }
     if (this.finish) {
       const f = this.finish;
       if (f.pop < 0) {
         for (const fl of f.flags) fl.rotation.x = Math.sin(time * 2.2 + fl.position.z) * 0.14;
-        if (dist >= f.s - 1.5) { f.pop = 0; this.onPop?.(f.g.position); }
+        if (dist >= f.s) f.pop = 0;
       } else {
         f.pop += dt;
         const k = f.pop / 0.9;
@@ -291,42 +332,10 @@ class Markers {
         }
       }
     }
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const m = this.list[i];
-      if (m.pop < 0) {
-        m.gem.position.y = 0.5 + Math.sin(time * 1.5 + m.phase) * 0.06;
-        m.gem.rotation.y = time * 0.8 + m.phase;
-        if (dist >= m.s - 1.5) {
-          m.pop = 0;
-          this.onPop?.(m.g.position);
-        }
-      } else {
-        m.pop += dt;
-        const k = m.pop / 0.55;
-        if (k >= 1) {
-          this.parent.remove(m.g);
-          m.gem.material.dispose();
-          m.ring.material.dispose();
-          this.list.splice(i, 1);
-          continue;
-        }
-        m.gem.position.y = 0.5 + k * 0.5;
-        m.gem.scale.setScalar(1 + k * 1.3);
-        m.gem.material.opacity = 0.85 * (1 - k);
-        m.ring.scale.setScalar(1 + k * 1.6);
-        m.ring.material.opacity = 0.32 * (1 - k);
-      }
-    }
   }
 
   reset() {
-    for (const m of this.list) {
-      this.parent.remove(m.g);
-      m.gem.material.dispose();
-      m.ring.material.dispose();
-    }
-    this.list = [];
-    this.next = MARKER_EVERY;
+    this.next = LEG;
     if (this.finish) this.disposeFinish();
   }
 }

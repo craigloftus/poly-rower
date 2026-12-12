@@ -2,424 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Morning Row — a low-poly sculling game</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Sometype+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --ink: #2e3b33;
-      --ink-soft: rgba(46, 59, 51, 0.62);
-      --paper: rgba(244, 243, 230, 0.5);
-      --hairline: rgba(46, 59, 51, 0.35);
-      --accent: #9c7430;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    html, body { height: 100%; overflow: hidden; background: #dfe5d4; }
-    #app { position: fixed; inset: 0; }
-    #app canvas { display: block; touch-action: none; }
-
-    .hud {
-      position: fixed; inset: 0;
-      pointer-events: none;
-      color: var(--ink);
-      font-family: 'Marcellus', serif;
-      z-index: 2;
-    }
-
-    /* stats: hidden until a row begins */
-    .stats {
-      position: absolute; left: 50%; bottom: 30px;
-      transform: translateX(-50%);
-      display: flex; gap: 42px;
-      opacity: 0; transition: opacity 0.9s ease;
-    }
-    .hud.started .stats, .hud.started .session { opacity: 1; }
-    .stat .label {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
-      color: var(--ink-soft); margin-bottom: 5px;
-    }
-    .stat .value {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 30px; font-weight: 500; line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    .stat .unit { font-size: 12px; color: var(--ink-soft); margin-left: 2px; }
-    .stat .sub {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--ink-soft); margin-top: 5px; opacity: 0.55;
-      transition: opacity 0.3s ease;
-    }
-    .stat .sub.on { opacity: 1; color: var(--ink); }
-
-    /* session strip: the shape of the workout, segment height = intensity.
-       a frosted pill keeps the bar legible over any backdrop */
-    .session {
-      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
-      width: min(560px, 90vw);
-      padding: 11px 18px 13px;
-      background: var(--paper);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(46,59,51,0.14);
-      border-radius: 16px;
-      box-shadow: 0 6px 22px rgba(28, 46, 38, 0.12);
-      opacity: 0; transition: opacity 0.9s ease;
-    }
-    .shead {
-      display: flex; justify-content: space-between; gap: 14px; margin-bottom: 10px;
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
-      color: var(--ink-soft);
-    }
-    #sessStage.hot { color: var(--accent); }
-    .strip { display: flex; align-items: center; gap: 3px; height: 12px; }
-    .strip .seg {
-      position: relative; height: 7px; min-width: 4px;
-      border-radius: 4px; overflow: hidden;
-      background: rgba(46,59,51,0.16);
-    }
-    .strip .seg.low { height: 5px; background: rgba(125,162,94,0.42); }
-    .strip .seg.medium { height: 8px; background: rgba(46,59,51,0.26); }
-    .strip .seg.high { height: 12px; background: rgba(156,116,48,0.48); }
-    .strip .seg.rest { height: 2px; border-radius: 1px; background: rgba(46,59,51,0.20); }
-    .strip .seg .fill {
-      position: absolute; inset: 0; width: 0%;
-      background: var(--ink); opacity: 0.75;
-      transition: width 0.25s linear;
-    }
-    .strip .seg.cur { box-shadow: 0 0 0 1px rgba(46,59,51,0.28); }
-
-    /* hint / state pill */
-    #hint {
-      position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 10px;
-      background: var(--paper);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(46,59,51,0.14);
-      border-radius: 999px; padding: 9px 20px;
-      font-family: 'Sometype Mono', monospace;
-      font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-      transition: opacity 1.6s ease;
-    }
-    #hint.dim { opacity: 0.22; }
-    #hint.gone { opacity: 0; }
-    #hint kbd {
-      font-family: inherit; font-size: 9px;
-      border: 1px solid rgba(46,59,51,0.35);
-      border-bottom-width: 2px; border-radius: 4px;
-      padding: 3px 9px; background: rgba(255,255,255,0.4);
-    }
-
-    /* goal overlay; the card margin keeps it centred yet scrollable when
-       it is taller than the viewport (phones in landscape) */
-    #overlay {
-      position: fixed; inset: 0; z-index: 3;
-      display: flex;
-      background: rgba(38, 52, 46, 0.10);
-      opacity: 0; pointer-events: none;
-      transition: opacity 0.9s ease;
-      font-family: 'Marcellus', serif; color: var(--ink);
-      overflow-y: auto;
-    }
-    #overlay.show { opacity: 1; pointer-events: auto; }
-    .card {
-      margin: auto;
-      width: min(430px, 92vw);
-      background: rgba(244, 243, 230, 0.85);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(46,59,51,0.18);
-      border-radius: 18px;
-      padding: 32px 36px 28px;
-      box-shadow: 0 18px 60px rgba(28, 46, 38, 0.18);
-    }
-    .card h1 {
-      font-size: 21px; font-weight: 400;
-      letter-spacing: 0.34em; text-transform: uppercase;
-    }
-    .card .rule {
-      width: 64px; height: 1px; background: var(--hairline);
-      margin: 9px 0 7px;
-    }
-    .card .tag {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 10px; letter-spacing: 0.22em;
-      text-transform: uppercase; color: var(--ink-soft);
-    }
-    .frow {
-      display: flex; align-items: baseline; gap: 14px;
-      margin-top: 18px;
-    }
-    .frow .lbl {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
-      color: var(--ink-soft); width: 62px; flex: none;
-    }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chips button {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
-      color: var(--ink);
-      padding: 7px 13px; border-radius: 999px;
-      border: 1px solid rgba(46,59,51,0.25);
-      background: rgba(255,255,255,0.35);
-      cursor: pointer;
-    }
-    .chips button.sel {
-      background: var(--ink); color: #f4f3e6; border-color: var(--ink);
-    }
-    /* the four goal modes share one line */
-    #modeChips button { padding: 7px 11px; letter-spacing: 0.08em; }
-    .actions {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-top: 28px;
-    }
-    .bt { display: flex; flex-direction: column; gap: 5px; }
-    .ghost {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--ink-soft);
-      background: none; border: 1px solid rgba(46,59,51,0.25);
-      border-radius: 999px; padding: 8px 14px; cursor: pointer;
-    }
-    .ghost:disabled { opacity: 0.45; cursor: default; }
-    #btStatus, #recStatus {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase;
-      color: var(--ink-soft); min-height: 10px;
-    }
-    /* TEMP: raw Bluetooth capture row */
-    .dbg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    #recToggle.on {
-      color: #a3322a; border-color: rgba(163, 50, 42, 0.5);
-      background: rgba(163, 50, 42, 0.08);
-    }
-    #recToggle.on::before {
-      content: ''; display: inline-block; vertical-align: middle;
-      width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
-      background: #a3322a; animation: recpulse 1.4s ease-in-out infinite;
-    }
-    @keyframes recpulse { 50% { opacity: 0.25; } }
-    #overlay.dropping .card { box-shadow: 0 0 0 2px var(--accent), 0 18px 60px rgba(28, 46, 38, 0.18); }
-    .characters { margin: 18px 0 20px; }
-    .characters .lbl { font: 9px 'Sometype Mono', monospace; letter-spacing: .26em; text-transform: uppercase; color: var(--ink-soft); }
-    #characterChoices { display: flex; gap: 12px; margin-top: 10px; }
-    #characterChoices button {
-      flex: 1; min-width: 0; padding: 0; border: 0; background: none;
-      color: var(--ink-soft); cursor: pointer; font: 10px 'Sometype Mono', monospace;
-    }
-    .character-avatar {
-      display: block; width: 56px; height: 56px; margin: 0 auto 7px;
-      position: relative; overflow: hidden;
-      border-radius: 50%; outline: 2px solid transparent; outline-offset: 3px;
-      transition: transform 160ms ease, outline-color 160ms ease;
-    }
-    .character-avatar img { display: block; width: 100%; height: auto; }
-    .character-avatar .character-concept { position: absolute; width: 300%; max-width: none; left: -100%; top: 0; }
-    #characterChoices button:hover .character-avatar { transform: translateY(-3px); }
-    #characterChoices button[aria-pressed="true"] { color: var(--ink); }
-    #characterChoices button[aria-pressed="true"] .character-avatar { outline-color: var(--accent); }
-    #characterChoices button:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 4px; }
-    #characterStatus { min-height: 12px; margin-top: 10px; color: var(--ink-soft); font: 9px 'Sometype Mono', monospace; }
-    .primary:disabled { opacity: .45; cursor: wait; }
-    @media (max-width: 400px) {
-      #characterChoices { gap: 7px; }
-      .character-avatar { width: 44px; height: 44px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .character-avatar { transition: none; }
-      #characterChoices button:hover .character-avatar { transform: none; }
-    }
-    .primary {
-      font-family: 'Marcellus', serif;
-      font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase;
-      background: var(--ink); color: #f4f3e6;
-      border: none; border-radius: 999px;
-      padding: 13px 30px; cursor: pointer;
-    }
-    /* ---- training plan: a logbook card within the setup card ---- */
-    #planPanel { margin-top: 4px; }
-
-    /* the eight-week arc: numbered nodes on one rail, the accent filling
-       across to the chosen week so the journey reads at a glance */
-    #planPanel .frow { align-items: center; }
-    .weekrail {
-      position: relative; flex: 1;
-      display: flex; justify-content: space-between; padding: 0 1px;
-    }
-    .weekrail .rail {
-      position: absolute; left: 5px; right: 5px; top: 4.5px;
-      height: 1.5px; background: var(--hairline);
-    }
-    #weekFill {
-      position: absolute; top: 4.5px; height: 1.5px; width: 0; left: 5px;
-      background: var(--accent); transition: width 0.4s cubic-bezier(.4,0,.2,1);
-    }
-    .weekrail button {
-      position: relative; z-index: 1; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 9px;
-      background: none; border: none; padding: 0;
-      font-family: 'Sometype Mono', monospace; font-size: 9px;
-      color: var(--ink-soft); transition: color 0.2s ease;
-    }
-    .weekrail .dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--hairline);
-      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .weekrail button.done { color: var(--ink-soft); }
-    .weekrail button.done .dot { background: rgba(156,116,48,0.5); box-shadow: none; }
-    .weekrail button.sel { color: var(--ink); }
-    .weekrail button.sel .dot {
-      background: var(--accent); box-shadow: 0 0 0 4px rgba(156,116,48,0.16);
-      transform: scale(1.3);
-    }
-
-    /* session toggle: a paired segmented control */
-    .sesstabs {
-      display: flex; margin-top: 16px; padding: 3px;
-      border: 1px solid var(--hairline); border-radius: 999px;
-      background: rgba(255,255,255,0.22);
-    }
-    .sesstabs button {
-      flex: 1; cursor: pointer; border: none; background: none;
-      font-family: 'Sometype Mono', monospace; font-size: 10px;
-      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft);
-      padding: 9px 0; border-radius: 999px; transition: color 0.2s ease, background 0.2s ease;
-    }
-    .sesstabs button.sel { background: var(--ink); color: #f4f3e6; }
-
-    /* the session sheet: shape strip as the hero, with a tied legend */
-    .plansheet {
-      margin-top: 16px; padding: 15px 18px 16px;
-      border: 1px solid rgba(46,59,51,0.16); border-left: 2px solid var(--accent);
-      border-radius: 3px 12px 12px 3px; background: rgba(255,255,255,0.20);
-    }
-    .psheet-head {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-    }
-    .psheet-head .title {
-      font-family: 'Sometype Mono', monospace; font-size: 11px;
-      letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink);
-    }
-    .psheet-head .dur {
-      font-family: 'Sometype Mono', monospace; font-size: 10px;
-      letter-spacing: 0.1em; color: var(--accent); flex: none;
-    }
-    .plansheet .strip { height: 26px; gap: 4px; margin-top: 15px; align-items: flex-end; }
-    .plansheet .strip .seg { border-radius: 3px; }
-    .plansheet .strip .seg.low { height: 13px; }
-    .plansheet .strip .seg.medium { height: 19px; }
-    .plansheet .strip .seg.high { height: 26px; }
-    .plansheet .strip .seg.rest { height: 3px; }
-    .plegend {
-      display: flex; gap: 17px; margin-top: 14px;
-      font-family: 'Sometype Mono', monospace; font-size: 8px;
-      letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft);
-    }
-    .plegend span { display: inline-flex; align-items: center; gap: 6px; }
-    .plegend i { width: 9px; border-radius: 2px; }
-    .plegend .l-low i { height: 5px; background: rgba(125,162,94,0.85); }
-    .plegend .l-med i { height: 8px; background: rgba(46,59,51,0.55); }
-    .plegend .l-high i { height: 11px; background: var(--accent); }
-    .plan-aim {
-      margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(46,59,51,0.12);
-      font-family: 'Marcellus', serif; font-style: italic;
-      font-size: 13px; line-height: 1.5; color: var(--ink-soft);
-    }
-
-    .sums { display: flex; gap: 36px; margin: 22px 0 4px; }
-    .sums .label {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
-      color: var(--ink-soft); margin-bottom: 5px;
-    }
-    .sums .value {
-      font-family: 'Sometype Mono', monospace;
-      font-size: 24px; font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-
-    #wakeStatus {
-      position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); right: 14px;
-      z-index: 3; max-width: min(340px, calc(100vw - 28px));
-      color: var(--ink-soft); font: 10px/1.5 'Sometype Mono', monospace;
-    }
-    #wakeStatus[data-state="error"], #wakeStatus[data-state="insecure"],
-    #wakeStatus[data-state="unsupported"] {
-      padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px;
-      color: var(--ink); background: #f4f3e6;
-    }
-    #wakeRetry {
-      margin-left: 8px; border: 0; background: none; color: var(--ink);
-      font: inherit; text-decoration: underline; cursor: pointer; padding: 6px;
-    }
-
-    /* atmosphere: vignette + grain */
-    .vignette {
-      position: fixed; inset: 0; pointer-events: none; z-index: 1;
-      background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(38, 52, 46, 0.20) 100%);
-    }
-    .grain {
-      position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0.05;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-
-    @media (max-width: 720px) {
-      .session { width: 92vw; }
-      .shead { letter-spacing: 0.18em; }
-      .stats { gap: 26px; }
-      .stat .value { font-size: 22px; }
-      .card { padding: 24px 22px 20px; }
-      .sums { gap: 22px; }
-      .sums .value { font-size: 18px; }
-    }
-    /* phones in landscape: tighten the card so it (mostly) fits */
-    @media (max-height: 560px) {
-      .card { padding: 18px 24px 16px; }
-      .card h1 { font-size: 17px; }
-      .frow { margin-top: 11px; }
-      .actions { margin-top: 16px; }
-      #planInfo { margin-top: 12px; }
-      .pia { font-size: 12px; margin-top: 6px; }
-    }
-  </style>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/river.css">
 </head>
 <body>
   <div id="app"></div>
   <div class="vignette"></div>
   <div class="grain"></div>
 
-  <div class="hud" id="hud">
-    <div class="stats">
-      <div class="stat">
-        <div class="label">Split</div>
-        <div class="value"><span id="split">–:––</span><span class="unit">/500m</span></div>
+  <div class="hud" id="hud" inert>
+    <span id="fps">– FPS</span>
+    <nav id="views" aria-label="Camera view">
+      <button data-shot="chase">Chase</button>
+      <button data-shot="side">Side</button>
+      <button data-shot="close">Close</button>
+    </nav>
+    <button id="pause" title="Pause (P)"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M2 1h3v12H2zm7 0h3v12H9z"/></svg>Pause</button>
+    <div id="dashboard">
+      <div id="manual">
+        <div id="cadence">
+          <button id="slower" aria-label="Decrease stroke rate">−</button>
+          <span id="targetRate">24 spm</span>
+          <button id="faster" aria-label="Increase stroke rate">+</button>
+        </div>
+        <button id="row">Hold to row <kbd>Space</kbd></button>
       </div>
-      <div class="stat">
-        <div class="label">Rate</div>
-        <div class="value"><span id="rate">––</span><span class="unit">spm</span></div>
-        <div class="sub" id="rateAim" hidden></div>
-      </div>
-      <div class="stat">
-        <div class="label">Distance</div>
-        <div class="value"><span id="dist">0 m</span></div>
-      </div>
-      <div class="stat" id="goalStat" hidden>
-        <div class="label" id="goalLabel">Goal</div>
-        <div class="value"><span id="goalVal">–</span></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Split</div>
+          <div class="value"><span id="split">–:––</span><span class="unit">/500m</span></div>
+        </div>
+        <div class="stat">
+          <div class="label">Rate</div>
+          <div class="value"><span id="rate">––</span><span class="unit">spm</span></div>
+          <div class="sub" id="rateAim" hidden></div>
+        </div>
+        <div class="stat">
+          <div class="label">Distance</div>
+          <div class="value"><span id="dist">0 m</span></div>
+        </div>
+        <div class="stat">
+          <div class="label">Time</div>
+          <div class="value" id="clock">0:00</div>
+        </div>
+        <div class="stat" id="goalStat" hidden>
+          <div class="label" id="goalLabel">Goal</div>
+          <div class="value"><span id="goalVal">–</span></div>
+        </div>
       </div>
     </div>
-
-    <div class="session" id="session" hidden>
+    <div class="session" id="session">
       <div class="shead"><span id="sessName"></span><span id="sessStage"></span></div>
       <div class="strip" id="sessStrip"></div>
     </div>
 
-    <div id="hint" class="gone"><span>Hold</span><kbd>space</kbd><span>to row</span></div>
+    <div id="hint" class="gone" role="status"></div>
   </div>
 
   <div id="wakeStatus" hidden>
@@ -427,14 +66,23 @@
     <button id="wakeRetry" type="button" hidden>Retry screen lock</button>
   </div>
 
-  <div id="overlay">
+  <dialog id="break">
+    <h1>Paused</h1>
+    <p id="progress"></p>
+    <div class="actions">
+      <button id="end" class="ghost">End row</button>
+      <button id="resume" class="primary" autofocus>Resume</button>
+    </div>
+  </dialog>
+  <div id="overlay" inert>
     <div class="card" id="setupCard">
-      <h1>Morning Row</h1>
-      <div class="rule"></div>
-      <p class="tag">a low-poly sculling game</p>
+      <h1><svg viewBox="0 0 48 40" width="46" height="40" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M8 22a16 16 0 0 1 32 0M2 23h44M7 29h14m5 0h14M15 35h16"/>
+        <path fill="currentColor" stroke="none" d="M14 19a10 10 0 0 1 20 0Z"/>
+      </svg>Morning Row</h1>
 
       <div class="characters">
-        <span class="lbl" id="characterLabel">your rower</span>
+        <div class="lbl" id="characterLabel">Your rower</div>
         <div id="characterChoices" role="group" aria-labelledby="characterLabel"></div>
         <div id="characterStatus" role="status" aria-live="polite"></div>
       </div>
@@ -458,9 +106,10 @@
       <div id="planPanel" hidden>
         <div class="frow">
           <span class="lbl">week</span>
-          <div class="weekrail" id="weekChips"><div class="rail"></div><div id="weekFill"></div></div>
+          <div class="weekrail" id="weekChips"><div class="rail"></div></div>
         </div>
         <div class="sesstabs" id="sessionChips"></div>
+        <p id="planProgress"></p>
         <div class="plansheet">
           <div class="psheet-head">
             <span class="title" id="planDesc"></span>
@@ -476,31 +125,32 @@
         </div>
       </div>
 
-      <!-- TEMP: raw Bluetooth capture, for tuning the stroke model against a
-           real machine. Remove this row (and src/recorder.js) when done. -->
-      <div class="frow" id="debugRow">
-        <span class="lbl">debug</span>
+      <details id="debugRow">
+        <summary>Monitor recordings</summary>
         <div class="dbg">
           <button class="ghost" id="recToggle" disabled>record ble</button>
           <span id="recStatus"></span>
         </div>
-      </div>
+      </details>
 
       <div class="actions">
         <div class="bt">
-          <button class="ghost" id="btConnect">connect monitor</button>
+          <button class="ghost" id="btConnect">Connect monitor</button>
           <span id="btStatus"></span>
         </div>
-        <button class="primary" id="begin">begin</button>
+        <button class="primary" id="begin" aria-label="Begin">Begin</button>
       </div>
     </div>
 
     <div class="card" id="doneCard" hidden>
       <h1>Well rowed</h1>
-      <div class="rule"></div>
       <p class="tag" id="doneTag">workout complete</p>
 
       <div class="sums">
+        <div>
+          <div class="label">Strokes</div>
+          <div class="value" id="sumStrokes">0</div>
+        </div>
         <div>
           <div class="label">Distance</div>
           <div class="value" id="sumDist">0 m</div>
@@ -515,9 +165,16 @@
         </div>
       </div>
 
+      <button id="nextSession" hidden></button>
+      <div id="intervals" hidden>
+        <table aria-label="Work intervals">
+          <thead><tr><th id="splitLabel">Row</th><th>Distance</th><th>Time</th><th>Split /500 m</th></tr></thead>
+          <tbody id="splits"></tbody>
+        </table>
+      </div>
       <div class="actions">
-        <button class="ghost" id="change">change goal</button>
-        <button class="primary" id="again">row again</button>
+        <button class="ghost" id="change">Change goal</button>
+        <button class="primary" id="again">Row again</button>
       </div>
     </div>
   </div>

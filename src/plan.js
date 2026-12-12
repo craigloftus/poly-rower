@@ -105,3 +105,15 @@ export function stageAmount(s) {
   if (s.by === 'distance') return `${s.amount} m`;
   return `${s.amount} strokes`;
 }
+
+// Each week has two sessions. Selection alone never grants completion.
+export function completeSession(cfg) {
+  const current = (cfg.week - 1)*2 + cfg.session - 1;
+  if (!cfg.completed.includes(current)) cfg.completed.push(current);
+  const total = PLAN.length * 2;
+  for (let n = 1; n <= total; n++) {
+    const index = (current + n) % total;
+    if (!cfg.completed.includes(index)) return { week: 1 + Math.floor(index/2), session: 1 + index%2 };
+  }
+  return null;
+}

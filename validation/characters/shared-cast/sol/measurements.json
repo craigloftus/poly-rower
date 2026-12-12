@@ -1,8 +1,8 @@
 {
-  "sha256": "9ed9567d5cdf2fc5c5947b8251060cd2822d3a997c891cc6a746b06da7dbbafb",
-  "bytes": 5127868,
+  "sha256": "5d90fdd101dbd84642e536931580b39b1224366fe418393b0b84f235ca722e25",
+  "bytes": 6091760,
   "bones": 32,
-  "triangles": 36919,
+  "triangles": 29417,
   "samples": 1201,
   "sourceScale": 1.8,
   "maxGripError": 0.0007093326755906946,

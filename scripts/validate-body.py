@@ -27,7 +27,12 @@ report=[]
 final_june='--final-june' in sys.argv
 shared_cast='--shared-cast' in sys.argv
 native_june='--native-june' in sys.argv or shared_cast
-for ident in (['kai','june','sol','ada'] if shared_cast else ['june'] if final_june or native_june else ['mira','kai','june','sol','ada']):
+if shared_cast:
+    cast=json.loads((ROOT/'art/characters/shared-cast/cast.json').read_text())
+    ids=[c['id'] for c in cast['characters']]
+else:
+    ids=['june'] if final_june or native_june else ['mira','kai','june','sol','ada']
+for ident in ids:
     asset=ROOT/f'art/characters/shared-cast/{ident}.blend' if shared_cast else ROOT/'validation/reconstruction/fresh-rig/june.blend' if native_june else ROOT/'art/characters/reference/june-final-rig.blend' if final_june else ROOT/'art/characters'/(ident+'.blend')
     asset_sha256=hashlib.sha256(asset.read_bytes()).hexdigest()
     bpy.ops.wm.open_mainfile(filepath=str(asset))
@@ -40,11 +45,13 @@ for ident in (['kai','june','sol','ada'] if shared_cast else ['june'] if final_j
         layout=json.loads((ROOT/'validation/reconstruction/fresh-rig/layout.json').read_text())
         C=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
         B=Matrix(((0,0,-1),(0,1,0),(1,0,0)))
+    pattern=obj.data.attributes.get('pattern')
     for v in obj.data.vertices:
         arm=sum(g.weight for g in v.groups if names[g.group].startswith(('upperArm','forearm','hand','mitt') if volume_skin else ('upperArm','forearm')))
         leg=sum(g.weight for g in v.groups if names[g.group].startswith(('thigh','shin')))
         if native_june:
-            source=B.inverted()@((C.inverted()@v.co-Vector(layout['hipRest']))/layout['scale'])+Vector(layout['hipSource'])
+            rest=pattern.data[v.index].vector if pattern else v.co
+            source=B.inverted()@((C.inverted()@rest-Vector(layout['hipRest']))/layout['scale'])+Vector(layout['hipSource'])
             # Regions come from the sculpt, independently of weights. A bad
             # weight assignment must not make an intersecting limb disappear
             # from the test. Exclude only the connected shoulder/hip seams.

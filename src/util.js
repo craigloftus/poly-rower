@@ -9,11 +9,11 @@ export const smooth = (a, b, x) => {
 export const easeSin = (x) => (1 - Math.cos(Math.PI * clamp(x, 0, 1))) / 2;
 
 export function fmtTime(s, dp = 0) {
-  s = Math.max(0, s);
-  const m = Math.floor(s / 60);
-  const sec = s - m * 60;
-  const ss = dp ? sec.toFixed(dp) : `${Math.floor(sec)}`;
-  return `${m}:${sec < 10 ? '0' : ''}${ss}`;
+  const scale = 10 ** dp;
+  const ticks = Math.floor(Math.max(0, s) * scale + (dp ? .5 : 0));
+  const minutes = Math.floor(ticks / (60 * scale));
+  const seconds = (ticks % (60 * scale)) / scale;
+  return `${minutes}:${seconds < 10 ? '0' : ''}${seconds.toFixed(dp)}`;
 }
 
 // deterministic rng (mulberry32) so scenery tiles are reproducible

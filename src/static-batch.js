@@ -1,9 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mat } from './util.js';
+
+const painted = new Map();
+function paint(geo, {color, side}) {
+  if (!painted.has(side)) painted.set(side, mat(0xffffff, {side, vertexColors:true}));
+  const colors = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return painted.get(side);
+}
 
 // For opaque, untextured scenery only. Keep spatial cells separately culled;
 // bake transforms once, retaining every original triangle and facet normal.
-export function batchScenery(group, cellSize = Infinity) {
+export function batchScenery(group, cellSize = Infinity, bakeColors = false) {
   group.updateWorldMatrix(true, true);
   const inverse = group.matrixWorld.clone().invert();
   const batches = new Map(), originals = new Set();
@@ -15,8 +25,9 @@ export function batchScenery(group, cellSize = Infinity) {
     geo.applyMatrix4(transform);
     geo.computeBoundingBox();
     const center = geo.boundingBox.getCenter(new THREE.Vector3());
-    const key = `${mesh.material.uuid}:${Math.floor(center.x / cellSize)}:${Math.floor(center.z / cellSize)}`;
-    if (!batches.has(key)) batches.set(key, { material: mesh.material, geometries: [] });
+    const material = bakeColors ? paint(geo, mesh.material) : mesh.material;
+    const key = `${material.uuid}:${Math.floor(center.x / cellSize)}:${Math.floor(center.z / cellSize)}`;
+    if (!batches.has(key)) batches.set(key, { material, geometries: [] });
     batches.get(key).geometries.push(geo);
     originals.add(mesh.geometry);
   });

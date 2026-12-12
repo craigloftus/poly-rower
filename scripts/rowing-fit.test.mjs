@@ -1,3 +1,4 @@
+import {CHARACTERS} from '../src/characters.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
@@ -8,7 +9,7 @@ import { oarPose } from '../src/oar-pose.js';
 
 test('fitted boat meshes agree with hand targets, including character changes', () => {
   const boat=new Boat(new Group()),stroke=new Stroke();
-  for(const character of ['kai','june','sol','ada','kai'])for(const time of [0,.4,1,1.1,1.4,1.7,2]) {
+  for(const character of [...CHARACTERS.map(c=>c.id),'kai'])for(const time of [0,.4,1,1.1,1.4,1.7,2]) {
     stroke.mode=time<=1?'drive':'rec';stroke.p=time<=1?time:time-1;
     const pose=fitRowingPose(stroke.pose(),character);
     boat.setPose(pose);boat.group.updateMatrixWorld(true);
@@ -96,7 +97,7 @@ test('a measured native profile places the actual handles and seat on its target
 
 test('all characters share the approved June boat fit throughout the cycle', () => {
   const stroke=new Stroke();
-  for(const id of ['kai','sol','ada']) {
+  for(const {id} of CHARACTERS) {
     for(let frame=0;frame<=1200;frame++) {
       const time=frame/600;
       stroke.mode=time<=1?'drive':'rec';stroke.p=time<=1?time:time-1;

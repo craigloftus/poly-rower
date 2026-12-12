@@ -1,0 +1,8 @@
+{
+  "sha256": "5d90fdd101dbd84642e536931580b39b1224366fe418393b0b84f235ca722e25",
+  "blendSha256": "298d239e1ac04b5eff11e6fd9e5b5da217bd8c1845bb6f1fd4efa3c9fa080dc8",
+  "witnessVertices": 2200,
+  "poses": 5,
+  "maximumRestMatchError": 0,
+  "maximumPositionError": 1.4143706214039487e-05
+}

@@ -1,3 +1,4 @@
+import {CHARACTERS} from '../src/characters.js';
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -10,13 +11,13 @@ try {
   const errors=[],responses=new Map(),report=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',response=>{
-    const match=new URL(response.url()).pathname.match(/\/characters\/(kai|june|sol|ada)\.glb$/);
+    const match=new URL(response.url()).pathname.match(/\/characters\/([a-z]+)\.glb$/);
     if(match) responses.set(match[1],response);
   });
   await page.goto(process.env.REVIEW_URL||'http://127.0.0.1:5194/rower-fable/');
   await page.waitForFunction(()=>window.__sim.rower.ready);
-  assert.equal(await page.locator('[data-character]').count(),4);
-  for(const id of ['kai','june','sol','ada']) {
+  assert.equal(await page.locator('[data-character]').count(),CHARACTERS.length);
+  for(const {id} of CHARACTERS) {
     await mkdir(`${output}/${id}`,{recursive:true});
     await page.locator(`[data-character="${id}"]`).click();
     await page.waitForFunction(id=>window.__sim.rower.ready&&window.__sim.rower.character===id,id);

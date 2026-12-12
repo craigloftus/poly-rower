@@ -10,10 +10,13 @@ export class Workout {
     this.state = 'waiting'; // waiting -> active -> done
     this.i = -1;            // current stage index (-1 until armed)
     this.elapsed = 0;       // seconds in the current stage
-    this.strokes = 0;       // catches in the current stage
+    this.strokes = 0;       // finished drives in a stroke-counted stage
     this.stageStart = 0;    // dist at the start of the current stage
     this.burst = null;      // { left } while a burst is on
     this.burstAt = Infinity;
+    this.intervals = [];
+    this.previousDist = 0;
+    this.workStrokes = 0;
     this.workTotal = 0;     // time spent in row stages
     this.totalDist = 0;     // metres credited from completed row stages
   }
@@ -37,40 +40,64 @@ export class Workout {
 
   // events: 'start' | 'stage' | 'burst' | 'burstEnd' | 'done' | null
   update(dt, dist, driving, caught) {
+    const released = this.driving && !driving;
+    this.driving = driving;
     if (this.state === 'done') return null;
     if (this.state === 'waiting') {
       if (!driving) return null;
       this.state = 'active';
-      this.enter(0, dist);
-      if (caught) this.strokes = 1; // the arming catch counts
+      this.previousDist = dist;
+      this.enter(0, 0);
+      // The first sample begins at the catch and can already include travel.
+      this.workTotal = this.elapsed = dt;
+      if (caught) this.workStrokes = 1;
       return 'start';
     }
     const st = this.stage;
+    const travelled = dist - this.previousDist;
+    this.previousDist = dist;
+    const before = this.elapsed;
     this.elapsed += dt;
-    if (caught) this.strokes++;
-    if (st.type === 'row') {
-      this.workTotal += dt;
-      if (st.burst) {
-        if (this.burst) {
-          if (caught && --this.burst.left <= 0) {
-            this.burst = null;
-            return 'burstEnd';
-          }
-        } else if (this.elapsed >= this.burstAt) {
-          this.burst = { left: st.burst.strokes };
-          this.burstAt += st.burst.every;
-          return 'burst';
-        }
+    if (released) this.strokes++;
+    const work = st.type === 'row';
+    if (work && caught) this.workStrokes++;
+
+    // Split the last frame at the finish line. Only the portion on the
+    // work side of a time or distance boundary counts towards the split.
+    const over = this.progress(dist) - st.amount;
+    if (over >= 0) {
+      const fraction = st.by === 'time' ? over / dt
+        : st.by === 'distance' && travelled > 0 ? over / travelled : 0;
+      const carry = fraction * dt;
+      const boundary = dist - travelled * fraction;
+      this.elapsed -= carry;
+      if (work) {
+        this.workTotal += this.elapsed - before;
+        this.totalDist += boundary - this.stageStart;
+        this.intervals.push(this.interval(boundary));
       }
-    }
-    if (this.progress(dist) >= st.amount) {
-      if (st.type === 'row') this.totalDist += dist - this.stageStart;
       if (this.i + 1 >= this.stages.length) {
         this.state = 'done';
         return 'done';
       }
-      this.enter(this.i + 1, dist);
+      this.enter(this.i + 1, boundary);
+      this.elapsed = carry;
+      if (this.stage.type === 'row') this.workTotal += carry;
       return 'stage';
+    }
+    if (work) this.workTotal += dt;
+    if (st.burst) {
+      if (this.burst) {
+        if (caught) this.burst.armed = true;
+        if (released && this.burst.armed && --this.burst.left <= 0) {
+          this.burst = null;
+          return 'burstEnd';
+        }
+      } else if (this.elapsed >= this.burstAt) {
+        this.burst = { left: st.burst.strokes };
+        this.burstAt += st.burst.every;
+        return 'burst';
+      }
     }
     return null;
   }
@@ -93,8 +120,15 @@ export class Workout {
     return this.burst ? st.burst.intensity : st.intensity;
   }
 
-  summary() {
-    const t = this.workTotal, d = this.totalDist;
-    return { dist: d, time: t, split: d > 1 ? (t / d) * 500 : 0 };
+  interval(dist) {
+    const metres = dist - this.stageStart;
+    return { dist: metres, time: this.elapsed, split: metres > 1 ? this.elapsed * 500 / metres : 0 };
+  }
+
+  summary(dist = this.previousDist) {
+    const partial = this.state === 'active' && this.stage.type === 'row' ? dist - this.stageStart : 0;
+    const t = this.workTotal, d = this.totalDist + partial;
+    const intervals = partial > 0 ? [...this.intervals, this.interval(dist)] : this.intervals;
+    return { dist: d, time: t, split: d > 1 ? (t / d) * 500 : 0, intervals };
   }
 }

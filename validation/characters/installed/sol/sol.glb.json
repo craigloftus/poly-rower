@@ -1,11 +1,11 @@
 {
   "input": "art/characters/shared-cast/sol.glb",
   "output": "validation/characters/installed/sol/sol.glb",
-  "sourceSha256": "9ed9567d5cdf2fc5c5947b8251060cd2822d3a997c891cc6a746b06da7dbbafb",
-  "sha256": "c45fc5b409178e09d19d19a4e37aef525a9d73b0b37c8e059d8002dbc6a5da3a",
-  "sourceBytes": 5127868,
-  "bytes": 2476924,
-  "savedPercent": 51.69680654806247,
+  "sourceSha256": "5d90fdd101dbd84642e536931580b39b1224366fe418393b0b84f235ca722e25",
+  "sha256": "8e84216ec76c98695b0b4037557f2326245992bcbbb6b75cdf617d1e6c84b2d5",
+  "sourceBytes": 6091760,
+  "bytes": 2670728,
+  "savedPercent": 56.15835160938711,
   "lossless": true,
   "trianglesRemoved": 0
 }
