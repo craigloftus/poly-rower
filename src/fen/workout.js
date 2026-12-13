@@ -5,7 +5,7 @@ import { createSession } from '../row-session.js';
 import { LEG } from '../river-route.js';
 import { heading } from './river.js';
 
-export function workout(canvas,camera,rower,light,art,params){
+export function workout(canvas,camera,rower,light,art,params,onStart){
   document.querySelector('main').remove();
   const style=params.get('style');
   art.select(['gouache','print','raw'].includes(style)?style:'wash');
@@ -18,7 +18,7 @@ export function workout(canvas,camera,rower,light,art,params){
   camera.position.set(0,3.9,1.4);
   controls.target.set(10,1.7,0);
   const session=createSession({
-    camera,controls,heading:yaw,rower,sounds:new Sounds(),
+    camera,controls,heading:yaw,rower,sounds:new Sounds(),onStart,
     landmark:leg=>({name:leg?leg*LEG+' m':'The Fen',distance:leg*LEG}),
   });
   window.__sim=Object.assign(session.debug,{camera,controls});

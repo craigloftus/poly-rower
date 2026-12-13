@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu';
+import { riverBirds } from './birds.js';
 import { fenSkin } from './skin.js';
 import { Boat } from '../boat.js';
 import { Rower } from '../rower.js';
@@ -15,6 +16,7 @@ const renderer=new T.WebGPURenderer({alpha:false});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.08,1000);
 const light=makeLight(scene);
 const art=illustration();
+const birds=riverBirds(scene,light.paint);
 const shell=new T.Group();
 shell.rotation.order='YXZ';
 scene.add(shell);
@@ -40,14 +42,15 @@ async function main(){
   });
   await renderer.init();
   if(!renderer.backend.isWebGPUBackend)throw Error('The Fen needs a browser with WebGPU enabled.');
-  const [updateValley,mode]=await Promise.all([landscape(scene,light.paint),loadMode()]);
+  const mode=await loadMode();
+  const updateValley=landscape(scene,light.paint);
   const ripples=new T.Group();
   scene.add(ripples);
   const updateRipples=bladeRipples(ripples,shell,boat);
   let shadowCentre;
   const canvas=renderer.domElement;
   document.querySelector('#app').append(canvas);
-  const ui=inspect?mode.controls(canvas,params,light,shell,art):mode.workout(canvas,camera,rower,light,art,params);
+  const ui=inspect?mode.controls(canvas,params,light,shell,art):mode.workout(canvas,camera,rower,light,art,params,birds.reset);
   const frame={};
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas;
@@ -80,13 +83,7 @@ async function main(){
       const ease=ui.focus?1:1-Math.exp(-dt*4);
       orbit+=(ui.angle-orbit)*ease;
       height+=(ui.height-height)*ease;
-      if(ui.focus==='pool'){
-        camera.position.set(x-2*Math.cos(orbit),height,z-2*Math.sin(orbit));
-        camera.lookAt(x+2.25,0,centre(x+2.25));
-      }else{
-        camera.position.set(x-8*Math.cos(a+orbit),height,z-8*Math.sin(a+orbit));
-        camera.lookAt(x,1.18,z);
-      }
+      ui.positionCamera(camera,x,z,a,orbit,height);
     }else{
       frame.x=x; frame.z=z; frame.th=-a;
       shell.visible=rower.ready;
@@ -96,6 +93,7 @@ async function main(){
     light.boat.value.set(shell.visible?x:-500,a,z);
     updateRipples(light.time.value,pose);
     updateValley(x);
+    birds.update(x,light.time.value,ui.focus);
     const tile=42*Math.round(x/42);
     if(tile!==shadowCentre){
       const show=shell.visible;

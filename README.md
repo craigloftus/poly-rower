@@ -25,11 +25,16 @@ beyond the surveyed stretch, with fresh bank contours and vegetation.
   `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
 - `?view=pool` opens the trout pool. Try `?view=willow`, `?view=meadow`,
   `?view=cliff`, `?view=osiers` or `?view=reeds` along the route.
+  For close views of the trees try `?view=oak`, `?view=birch`, `?view=alder`
+  or `?view=snag`. Use `?view=timber`, `?view=sunken` or `?view=reedbed`
+  to inspect the margins. The two sides of the beaver dam are `?view=dam`
+  and `?view=pond`. The `?view=heron` and `?view=osprey` studies guarantee
+  a sighting. Workouts vary the birds' locations each time.
   Starting a stroke or pressing play brings the view back behind the shell.
   See the [landscape notes](art/fen/README.md) for river references.
 - `fen.html?clean=1&auto=1&at=1880` plays from 1,880 m without a HUD.
-- `blender -b --factory-startup --python-exit-code 1 -P scripts/fen-willow.py`
-  rebuilds the willow. The rest of the environment is generated in `src/fen/`.
+- The Fen grows its trees at runtime. The species share limb, foliage and
+  leaf geometry in `src/fen/tree.js`.
 
 ## Playing
 

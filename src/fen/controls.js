@@ -1,8 +1,9 @@
 import './fen.css';
+import { studies } from './studies.js';
 import { createScreenWakeLock } from '../wake-lock.js';
 import { FTMS } from '../ftms.js';
 import { Stroke } from '../stroke.js';
-import { finish, views, metres } from './river.js';
+import { centre, finish, views, metres } from './river.js';
 
 const el=id=>document.getElementById(id);
 export function controls(canvas,params,light,shell,art){
@@ -21,14 +22,16 @@ export function controls(canvas,params,light,shell,art){
     el('status').hidden=!text;
     el('status').textContent=text;
   };
-  let focus='',boatBeforePool=true;
+  let focus='',boatBeforeStudy=true;
+  let study;
   function showBoat(visible){
     shell.visible=visible;
     el('hide').textContent=visible?'Hide boat':'Show boat';
   }
   function follow(){
     if(!focus)return;
-    if(focus==='pool')showBoat(boatBeforePool);
+    if(focus==='pool'||study)showBoat(boatBeforeStudy);
+    study=null;
     focus='';
     el('height').value=el('height').defaultValue;
     el('orbit').value=0;
@@ -74,16 +77,22 @@ export function controls(canvas,params,light,shell,art){
     option.dataset.site=id;
     preset.add(option);
   }
+  for(const [id,name,target,,height,angle] of studies){
+    const option=new Option(name,[metres(Math.max(0,target.x)),height,angle].join(','));
+    option.dataset.focus=id;
+    preset.add(option);
+  }
   preset.onchange=e=>{
     const [metres,height,orbit]=e.target.value.split(',').map(Number);
     seek(metres);
     const option=e.target.selectedOptions[0];
     focus=option.dataset.focus||option.dataset.site||'';
     share(focus,metres);
-    if(focus==='pool'){
-      boatBeforePool=shell.visible;
+    study=studies.find(([id])=>id===focus);
+    if(focus==='pool'||study){
+      boatBeforeStudy=shell.visible;
       showBoat(false);
-      light.bed.flush();
+      if(focus==='pool')light.bed.flush();
     }
     el('height').value=height;
     el('orbit').value=orbit;
@@ -161,6 +170,21 @@ export function controls(canvas,params,light,shell,art){
   return {
     seek,stroke,
     get focus(){return focus;},
+    positionCamera(camera,x,z,heading,angle,height){
+      if(study){
+        const [,,p,range,,,width=0]=study;
+        const span=2*Math.hypot(range,height-p.y)*camera.aspect*Math.tan(camera.fov*Math.PI/360);
+        const scale=Math.max(1,width/span);
+        camera.position.set(p.x-range*Math.cos(angle)*scale,p.y+(height-p.y)*scale,p.z-range*Math.sin(angle)*scale);
+        camera.lookAt(p);
+      }else if(focus==='pool'){
+        camera.position.set(x-2*Math.cos(angle),height,z-2*Math.sin(angle));
+        camera.lookAt(x+2.25,0,centre(x+2.25));
+      }else{
+        camera.position.set(x-8*Math.cos(heading+angle),height,z-8*Math.sin(heading+angle));
+        camera.lookAt(x,1.18,z);
+      }
+    },
     get distance(){return distance;},
     get angle(){return el('orbit').valueAsNumber*Math.PI/180;},
     get height(){return el('height').valueAsNumber;},

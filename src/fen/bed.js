@@ -4,6 +4,7 @@ import * as T from 'three/webgpu';
 import {wgslFn, attribute, positionLocal, positionWorld, texture, screenUV, materialColor} from 'three/tsl';
 import {Brush, recycle, V, dice, mix, offset, radial, tau} from './brush.js';
 import {channel,eyot,bank, centre, heading, islandBank, islandStart, islandEnd} from './river.js';
+import { nearbyLog, fallen } from './deadwood.js';
 
 const {sin,cos,abs}=Math;
 const span=5;
@@ -95,15 +96,20 @@ function section(start,material){
     const p=V(x,-depth(x,z)-size*.08,z);
     b.oval(p,size,size*.61,size*.89,mix(0x514c49,0xada484,r()),1,0,0xffde99,.57);
   }
+  const log=nearbyLog(start,span,true);
   for(let i=0;i<span*1.4;i++){
     const x=r(start,start+span),s=i%2?1:-1;
     const z=centre(x)+s*r(1.2,Math.min(6,abs(bank(x,s)-centre(x))-.32));
+    // Leave a gravel run around the trunk, including the plants that
+    // would have trailed downstream across it from the previous section.
+    if(log&&s===log.s&&Math.abs(x+1-log.x)<3.6&&Math.abs(bank(x,s)-z-2.25*s)<1.21)continue;
     const slope=Math.tan(heading(x));
     for(let n=0;n<4;n++){
       const a=x+r(-.37,.37), c=z+r(-.4,.4);
       crowfoot(b,r,V(a,-depth(a,c),c),r(.96,2.65),slope);
     }
   }
+  if(log&&log.x>=start&&log.x<start+span)fallen(b,log,depth);
   return b.mesh(material);
 }
 

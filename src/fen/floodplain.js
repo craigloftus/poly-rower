@@ -1,36 +1,11 @@
-import { V, offset, along, radial, mix, dice } from './brush.js';
-import { bank, eyot, survey } from './river.js';
+import { V, offset, radial, mix, dice } from './brush.js';
+import { bank, survey } from './river.js';
 import { at } from './land.js';
-import { crown, buttress } from './wood.js';
+import { crown } from './wood.js';
+import { reed } from './reeds.js';
+import { pollard, osiers } from './willow.js';
 
 const bark=0x514438,sedge=0x90a13c;
-function pollard(b,r,p,side){
-  const size=r(.66,1.17);
-  const q=offset(p,r(-.72,.72),r(2.15,3.11)*size,r(-.51,.46));
-  const knuckle=offset(along(p,q,.43),.23,0,-side*.18);
-  buttress(b,p,side,.46*size,bark);
-  b.path([p,knuckle,q],[.59*size,.41*size,.48*size],bark,8);
-  b.oval(q,.78*size,.57*size,.69*size,bark,1);
-  const age=r(.37,1),reach=r(1.46,3.63)*size;
-  for(let j=0;j<9;j++){
-    const a=j*2.4+p.x;
-    const tip=radial(q,a,reach*r(.46,1.17),age*r(2.23,5.71)*size);
-    const elbow=along(q,tip,.48);
-    elbow.y-=.47;
-    b.path([radial(q,a,.26),elbow,tip],[.166*size,.09,.027],bark,5);
-    const shade=mix(0x41654a,0xa8b34b,r());
-    const radius=r(.65,1.14)*size;
-    crown(b,r,tip,radius,radius*r(.84,1.41),shade,false);
-    for(let k=0;k<5;k++){
-      const root=radial(tip,k*2.4,radius*.77,r(-.43,.25));
-      const middle=offset(root,.22,-.34,-.16);
-      const end=offset(middle,.24,r(-1.44,-.2),.21);
-      b.tri(root,middle,end,shade,.78);
-      b.tri(root,offset(middle,-.18,0,.22),end,mix(shade,0x234849,.19),.78);
-    }
-  }
-}
-
 function cutBank(b,r,start){
   const origin=1507+start-survey(start);
   const top=x=>.13+Math.max(0,Math.sin(Math.PI*(x-origin)/50.34))**.72*
@@ -61,26 +36,6 @@ function cutBank(b,r,start){
   }
 }
 
-function osiers(b,r,lo){
-  const wet=survey(lo)>2700,s=wet?-1:1;
-  const start=(wet?2857:2557)+lo-survey(lo);
-  // A patchwork of last year's cut stools, this year's rods and the
-  // uncut fringe on the outside of two islands.
-  const a=Math.max(lo,start+7),end=Math.min(lo+30,start+(wet?93:69));
-  for(let j=0;j<(end-a)*2;j++){
-    const x=r(a,end),z=eyot(x,s)-s*r(.5,6.7);
-    const p=V(x,.54,z);
-    const cropped=(Math.floor((x-start)/9)%3===1);
-    const h=cropped?.67:r(2.18,4.62);
-    b.oval(p,.66,.59,.57,bark);
-    for(let k=0;k<10;k++){
-      const u=radial(p,k*2.4,r(.35,1.04),h*r(.73,1));
-      b.rod(p,u,.043,.017,0xbb7e39,4,.54);
-      if(!cropped)b.oval(u,.43,h*.22,.46,mix(0x637c35,0xc7ba47,r()),0,.67);
-    }
-  }
-}
-
 function reedPan(b,r,start,s){
   for(let j=0;j<38;j++){
     const x=r(start,start+30);
@@ -89,11 +44,20 @@ function reedPan(b,r,start,s){
     const z=bank(x,s)+s*d;
     const h=r(1.01,2.21),p=V(x,at(x,z,s)-.19,z);
     const c=mix(0x617437,0xe4b75a,r(.33,.85));
-    b.oval(p,1.32,h*.63,1.06,mix(0x586236,c,.55),0,.22);
+    if(d<5.8){
+      const stalks=dice(3817+x*213);
+      for(let i=0;i<14;i++){
+        const q=radial(p,i*2.4,stalks(.07,1.18));
+        q.y=at(q.x,q.z,s)-.075;
+        reed(b,stalks,q,h*stalks(.54,1.11),i%3===0);
+      }
+      continue;
+    }
+    b.oval(p,1.32,h*.36,1.06,mix(0x586236,c,.55),0,.22);
     for(let k=0;k<25;k++){
       const base=radial(p,k*2.4,r(0,1.21),0);
       const tip=offset(base,r(.11,.52),r(.54,1.08)*h,r(-.11,.18));
-      b.tri(base,offset(base,.135,0,.137),tip,c,.82);
+      b.tri(base,offset(base,.068,0,.063),tip,c,.82);
       if(k%5===0)b.rod(tip,offset(tip,.103,.27,.04),.046,.008,0xe8c990,4,.86);
     }
   }

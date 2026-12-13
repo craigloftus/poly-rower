@@ -122,3 +122,62 @@ test('The Fen skinning palette keeps millimetre detail after kilometres of trave
   const start=sample(0), end=sample(30000);
   for(let i=0;i<end.length;i++)assert.ok(Math.abs(start[i]-end[i])<1e-7);
 });
+
+test('Fallen timber stays outside the blade sweep and wet logs stay submerged over 30 km', async () => {
+  const { Brush }=await import('../src/fen/brush.js');
+  const { depth }=await import('../src/fen/bed.js');
+  const { logSite, nearbyLog, fallen }=await import('../src/fen/deadwood.js');
+  for(const wet of [false,true]){
+    const span=wet?5:30;
+    for(let i=0;i*132<30000;i++){
+      const site=logSite(i,wet);
+      const start=wet?Math.floor(site.x/span)*span:Math.floor((site.x+24)/span)*span-24;
+      assert.deepEqual(nearbyLog(start,span,wet),site);
+      const b=new Brush();
+      fallen(b,site,wet?depth:null);
+      assert.ok(b.points.length);
+      for(let j=0;j<b.points.length;j+=3){
+        const x=b.points[j],y=b.points[j+1],z=b.points[j+2];
+        const gap=Math.abs(z-centre(x))*Math.cos(heading(x));
+        assert.ok(gap>G.pinZ+G.outboard,'log at '+x);
+        if(wet)assert.ok(y<0,'twig at '+x);
+      }
+    }
+  }
+});
+
+test('Standing deadwood and common reed stay clear of the rowing line', async () => {
+  const { Brush }=await import('../src/fen/brush.js');
+  const { standing }=await import('../src/fen/deadwood.js');
+  const { reedbed }=await import('../src/fen/reeds.js');
+  for(let start=-24;start<=riverX(finish);start+=30){
+    const b=new Brush();
+    standing(b,start);
+    for(const s of [-1,1])reedbed(b,start,s);
+    assert.ok(b.points.every(Number.isFinite));
+    for(let j=0;j<b.points.length;j+=3){
+      const x=b.points[j],z=b.points[j+2];
+      if(b.points[j+1]<1.5)assert.ok(Math.abs(z-centre(x))*Math.cos(heading(x))>G.pinZ+G.outboard);
+    }
+  }
+});
+
+test('The backed-up pool covers only the side channel and drains through the dam', async () => {
+  const { Brush }=await import('../src/fen/brush.js');
+  const { sill,head,dam,pond,spills }=await import('../src/fen/dam.js');
+  const water=pond(),wall=new Brush();
+  dam(wall);
+  assert.equal(water.points[1],0);
+  assert.equal(water.points.at(-2),head);
+  for(const b of [water,wall,spills()]){
+    assert.ok(b.points.length && b.points.every(Number.isFinite));
+    for(let j=0;j<b.points.length;j+=3){
+      const x=b.points[j],z=b.points[j+2];
+      assert.ok(z>eyot(x,-1),'main channel flooded at '+x);
+    }
+  }
+  const zs=wall.points.filter((_,i)=>i%3===2);
+  assert.ok(Math.min(...zs)<eyot(sill,1) && Math.max(...zs)>bank(sill,1));
+  const ys=spills().points.filter((_,i)=>i%3===1);
+  assert.ok(Math.max(...ys)>head && Math.min(...ys)<.02);
+});

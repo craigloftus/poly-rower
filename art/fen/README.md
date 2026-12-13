@@ -1,8 +1,9 @@
 # The Listening Fen
 
 The first 5 km form the surveyed course. The shell follows the main channel
-between wooded banks, water meadows, low islands and reed beds. Trout
-are the only wildlife in this version.
+between wooded banks, water meadows, low islands and reed beds. Look for trout
+in the gravel runs, grey herons along the shallows and an occasional osprey
+high on a broken tree. The birds choose fresh sites at the start of a row.
 
 ## Read the river
 
@@ -21,6 +22,34 @@ references. The course dimensions and depths are invented for the game.
   shows the contrast between fine submerged growth, bright light and open
   water. Keep reflections strongest towards the horizon. At your feet,
   reveal broken sunlight, gravel and a momentary flash of silver as a trout turns.
+
+## The living bank
+
+The opening [English oak](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/english-oak/)
+has heavy elbows reaching over the launch. Look up through the gaps between
+them. The willows divide into tall rods and trailing curtains. The
+[silver birches](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/silver-birch/)
+have pale stems with dark scars and smaller hanging sprays. Each tree grows
+from its own seed using the shared geometry in `tree.js`.
+
+[Common reed](https://www.wildlifetrusts.org/wildlife-explorer/grasses-sedges-and-rushes/common-reed)
+grows in stands on the sheltered margins. Leave gaps in the outer fringe.
+A fallen trunk interrupts the reeds on land and leaves a strip of exposed
+gravel in the water. Both use the same bank survey as the wildlife.
+
+The [grey heron](https://www.rspb.org.uk/birds-and-wildlife/grey-heron)
+takes a few steps, holds still and lowers its head to watch the shallows.
+An [osprey](https://www.rspb.org.uk/birds-and-wildlife/osprey/) looks out
+from a bare limb. The tree and bird share a perch position and orientation.
+The inspector can show either bird without changing the workout draw.
+
+Look right around 610 m for the first fork. The main river bends away from
+a pool behind a beaver dam. Following the [Beaver Trust's account of dam
+construction](https://beavertrust.org/beaver-basics/beaver-impacts/),
+the logs pin down smaller upstream-facing sticks and a packed earth core.
+The 37 cm rise is modelled into the side channel. Animated threads of water
+spill from three low points. This is a fixed water level with moving surface
+detail.
 
 ## Reviewing the river
 

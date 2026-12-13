@@ -1,4 +1,5 @@
 import { weatherMap } from './weather.js';
+import { pond, spills, sill } from './dam.js';
 import { makeBed } from './bed.js';
 import * as T from 'three/webgpu';
 import { wgslFn, uniform, attribute, vec2, vec3, vec4, modelWorldMatrix, smoothstep, texture, screenUV, positionLocal, positionWorld, cameraPosition } from 'three/tsl';
@@ -92,10 +93,13 @@ fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,w:f32,t:f32,day:f32,boat:vec3f
   let tint = vec3f(.069,.123,.121)*w*.48+vec3f(.036,.058,.054)*smoothstep(.65,.69,wave+w*.35);
   let clear = smoothstep(.085,.427,abs(v.y))*(1.-smoothstep(9.,18.,d));
   let base = mix(deep,bed,.75*clear);
-  let body = mix(base,mirror,fresnel*.92)+tint*(1.-smoothstep(11.,38.,d));
+  var body = mix(base,mirror,fresnel*.92)+tint*(1.-smoothstep(11.,38.,d));
+  let slack = smoothstep(.0,.32,p.y);
+  let pool = mix(vec3f(.145,.322,.249),base,.28*clear)+tint*.29;
+  body = mix(body,mix(pool,mirror,.36+.47*fresnel),slack);
   let alignment = max(0.,dot(normalize(v.xz),normalize(vec2f(1.,-.26))));
   let shine = pow(alignment,156.)*smoothstep(.29,.85,w+.24*wave)*smoothstep(3.,10.,d)*(1.-smoothstep(21.,58.,d));
-  let lit = mix(body,vec3f(1.,.87,.66),shine*(1.-day*.65));
+  let lit = mix(body,vec3f(1.,.87,.66),shine*(1.-day*.65)*(1.-slack*.91));
   let shade = (1.-smoothstep(.06,.44,across))*(1.-smoothstep(2.5,4.8,abs(along)));
   let hull = lit*(1.-.48*shade);
   let glide = smoothstep(.18,3.4,speed);
@@ -165,9 +169,14 @@ export function makeLight(scene) {
   const uv=screenUV.flipY().add(waves.xy);
   const reflection=texture(target.texture,uv).rgb.pow(1/2.2);
   water.colorNode=river(positionWorld,cameraPosition,reflection,bed.sample(waves),waves.z,time,day,boat,speed,mist,drift).mul(vec3(1).sub(vec3(.31,.23,.15).mul(canopyMap.shade))).max(.001).pow(2.2);
-  const surface=new T.Mesh(new T.PlaneGeometry(920,920),water);
-  surface.rotation.x=-Math.PI/2;
-  surface.position.x=180;
+  const surface=new T.Group();
+  const riverPlane=new T.Mesh(new T.PlaneGeometry(920,920),water);
+  riverPlane.rotation.x=-Math.PI/2;
+  const trickle=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
+  const glint=positionWorld.x.mul(17).add(positionWorld.z.mul(11)).sub(time.mul(8)).sin();
+  trickle.colorNode=ink.rgb.mul(glint.mul(.22).add(.91)).pow(2.2);
+  const pool=pond().mesh(water),leaks=spills().mesh(trickle);
+  surface.add(riverPlane,pool,leaks);
   scene.add(surface);
   const mirror=new T.PerspectiveCamera();
   const key=new T.DirectionalLight(0xffdeb1,3.48);
@@ -200,7 +209,8 @@ export function makeLight(scene) {
       key.position.z-=1.74;
       key.shadow.needsUpdate=true;
       dome.position.copy(camera.position);
-      surface.position.x=camera.position.x;
+      riverPlane.position.x=camera.position.x;
+      pool.visible=leaks.visible=Math.abs(camera.position.x-sill)<140;
       mirror.copy(camera);
       // The setup panel and dashboard shift the optical centre vertically.
       if(camera.view?.enabled){
