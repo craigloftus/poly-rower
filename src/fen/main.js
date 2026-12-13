@@ -124,9 +124,10 @@ async function main(){
 main().catch(e=>{
   console.error(e);
   const loading=document.querySelector('#loading');
-  loading.querySelector('span').textContent=e.message+' ';
-  const back=document.createElement('a');
-  back.href='./';
-  back.textContent='Open Poly Rower';
-  loading.append(back);
+  loading.removeAttribute('aria-label');
+  loading.textContent=e.message;
+  const retry=document.createElement('a');
+  retry.href=location.href;
+  retry.textContent='Try again';
+  loading.append(retry);
 });

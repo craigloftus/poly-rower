@@ -12,18 +12,18 @@ npm run dev      # then open the printed localhost URL
 
 ## The Listening Fen
 
-Open [The Listening Fen](https://craigloftus.net/poly-rower/fen.html) in a
-WebGPU browser over HTTPS or localhost. Both rivers share the workout planner,
-rowers, progress, monitor connection, audio cues and summaries. In the Fen,
-the HUD marks 250 m splits. You can keep rowing past 5 km. The bends repeat
+Open [The Listening Fen](https://craigloftus.net/poly-rower/) in a
+WebGPU browser over HTTPS or localhost. The Fen is the default river. Existing
+`fen.html` links keep their query parameters and open the same app. The HUD
+marks 250 m splits. You can keep rowing past 5 km. The bends repeat
 beyond the surveyed stretch, with fresh bank contours and vegetation.
 
-- `fen.html?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
+- `?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
   the first 5 km, change lighting or camera position, and check the frame counter.
   **Row the fen** starts an automatic demonstration in this view.
 - Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
   `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
-- [Oars and wake](https://craigloftus.net/poly-rower/fen.html?view=wake)
+- [Oars and wake](https://craigloftus.net/poly-rower/?view=wake)
   follows an automatic row from above. Pause to freeze the water or open
   the controls to orbit the shell. Try `?view=rocks`, `?view=shingle` and
   `?view=sand` to see the shallows.
@@ -36,7 +36,7 @@ beyond the surveyed stretch, with fresh bank contours and vegetation.
   a sighting. Workouts vary the birds' locations each time.
   Starting a stroke or pressing play brings the view back behind the shell.
   See the [landscape notes](art/fen/README.md) for river references.
-- `fen.html?clean=1&auto=1&at=1880` plays from 1,880 m without a HUD.
+- `?clean=1&auto=1&at=1880` plays from 1,880 m without a HUD.
 - The Fen grows its trees at runtime. The species share limb, foliage and
   leaf geometry in `src/fen/tree.js`.
 
@@ -44,10 +44,6 @@ beyond the surveyed stretch, with fresh bank contours and vegetation.
 
 Pick a goal on the opening card — just row, a distance, a time (with
 optional repeats and rest periods), or a **plan** session — then row.
-On the original river, follow the buoys every 50 m. The striped pairs mark 250 m legs past 20
-landmarks from the Boat Club to Regatta Green. After 5 km the landmarks
-repeat on opposite banks. Watch for deer, beavers, kingfishers and trout
-between the gates. Gold flags mark distance goals.
 Pause to resume or end any row. The phone can stay in portrait or landscape.
 Use `?fps=1` to show the rendered frame rate during a row.
 The summary shows work time, distance, stroke count and average split.
@@ -55,11 +51,6 @@ Just Row shows the next marker, leg time and change from the previous leg.
 Single efforts include a 250 m breakdown and any remaining distance.
 Multi-stage sessions include a breakdown for each work interval. Rest time
 and distance are excluded from those results.
-
-To inspect the scenery without rowing, open `?dev=landmarks`. Pick a scene
-by name or use the left and right arrows. Drag to orbit, pinch or scroll
-to zoom, and use the top controls to pause or reset the view. Each scene
-has a shareable URL, for example `?dev=landmarks&site=kingfisher`.
 
 The plan is British Rowing's
 [Go Row beginner training plan](https://www.britishrowing.org/indoor-rowing/go-row-indoor/):
@@ -116,12 +107,10 @@ repeats and rest, and the plan week and session
 - **Oars** ([src/boat.js](src/boat.js)) — sweep, blade depth, and feathering
   are all driven by the stroke phase: blades square and bury for the drive,
   feather flat and skim on the recovery.
-- **The river** ([src/course.js](src/course.js)) — a meandering centreline
-  integrated from a heading function; bank scenery (mounds, groves,
-  rocks, instanced reeds and [landmarks](src/landmarks.js)) streams in
-  deterministic chunks. The worker bakes the palette into spatial batches.
-  [Water](src/world.js) combines world-anchored waves, a speed-dependent
-  wake and a 512 × 288 reflection of the nearby banks sampled at up to 30 Hz.
+- **The river** ([src/fen/river.js](src/fen/river.js)) follows a surveyed
+  centreline. The banks, trees and riverbed stream in as the shell moves.
+  [Water](src/fen/light.js) combines reflections, refracted sunlight and
+  the [wake](src/fen/ripples.js) from the hull and blades.
 
 Dev console handle: `__sim.pause('drive', 0.5)` freezes the cycle at any
 phase for inspection; `__sim.play()` resumes; `__sim.step()` advances a

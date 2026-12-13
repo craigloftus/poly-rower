@@ -2,63 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#174345">
 <title>The Listening Fen · Poly Rower</title>
-<link rel="icon" href="data:,">
-<style>
-  #app canvas {width:100%;height:100%}
-  #loading {position:fixed;inset:0;z-index:20;text-align:center;padding-top:32vh;
-    background:linear-gradient(#b9c9d2,#fbd9b5 35%,#388183 58%,#174345);color:#143939;font:15px system-ui}
-  #loading h1 {font:normal 2.25rem Georgia,serif;margin:0 0 10px}
-</style>
+<style>html {background:#174345}</style>
+<script>location.replace('./' + location.search + location.hash)</script>
 </head>
-<body>
-<div id="app"></div>
-<div id="loading" role="status">
-  <h1>The Listening Fen</h1>
-  <span>Preparing the river…</span>
-</div>
-<main hidden>
-  <nav>
-    <button id="pair" title="Connect rowing monitor" aria-label="Connect rowing monitor" hidden>
-      <svg viewBox="0 0 24 24"><path d="M5 6l13 11-6 5V2l6 5L5 18"/></svg>
-    </button>
-    <button id="tools" title="Inspect the scene" aria-label="Inspect the scene" aria-controls="panel" aria-expanded="false">
-      <svg viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
-    </button>
-  </nav>
-  <aside id="panel" hidden>
-    <header>The Listening Fen<button id="close" aria-label="Close inspector">×</button></header>
-    <output id="stats">WebGPU</output>
-    <select id="style" aria-label="Painting style">
-      <option value="gouache">Gouache</option>
-      <option value="wash" selected>Watercolour</option>
-      <option value="print">Woodcut</option>
-      <option value="raw">Original · no paint</option>
-    </select>
-    <select id="view" aria-label="Jump to a viewpoint">
-      <option disabled selected>Jump to a viewpoint…</option>
-      <option data-focus="pool" value="5,3.6,0">Trout pool</option>
-    </select>
-    <label>River <input id="reach" type="range" min="0" max="5000" step=".1" value="0"><output id="place"></output></label>
-    <label>Sun <input id="day" type="range" min="0" max="1" step=".01" value="0"></label>
-    <label>Mist <input id="mist" type="range" min="0" max="1.8" step=".01" value="1"></label>
-    <label>Height <input id="height" type="range" min="1" max="10" step=".05" value="1.75"></label>
-    <label>Orbit <input id="orbit" type="range" min="-180" max="180" value="0"></label>
-    <label>Rate <input id="rate" type="range" min="16" max="36" value="24"><output id="spm">24 spm</output></label>
-    <footer><button id="reset">Reset view</button><button id="hide">Hide boat</button></footer>
-  </aside>
-  <div id="status" role="status" hidden></div>
-  <section>
-    <button id="play">
-      <svg viewBox="0 0 24 24"><path id="symbol" d="M6 3L21 12L6 21Z"/></svg>
-      <span id="action">Row the fen</span>
-      <span id="metric">5000 m</span>
-    </button>
-    <div id="tip">Or hold the water to row</div>
-  </section>
-</main>
-<script type="module" src="./src/fen/main.js"></script>
-</body>
 </html>

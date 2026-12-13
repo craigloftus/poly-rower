@@ -42,7 +42,7 @@ row of sand by its position so both pieces meet even after a course jump.
 
 In [the on-water blade footage and flow measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC10034370/),
 watch the patch of disturbed water left behind as the blade lifts out.
-Open [Oars and wake](https://craigloftus.net/poly-rower/fen.html?view=wake)
+Open [Oars and wake](https://craigloftus.net/poly-rower/?view=wake)
 and pause just after extraction to see both puddles. A small wave grid
 centred near the shell follows the current. Hull pressure and blade motion
 send waves through the grid, with a separate channel for bubbles.
@@ -80,7 +80,7 @@ detail.
 
 ## Reviewing the river
 
-Open [the inspector](https://craigloftus.net/poly-rower/fen.html?inspect=1).
+Open [the inspector](https://craigloftus.net/poly-rower/?inspect=1).
 The independent sightlines in `views` use valley x coordinates. Use
 `metres(x)` for display and `riverX(m)` for the inverse. Workouts continue beyond 5 km. The survey joins at two level tangents,
 keeping world coordinates continuous through the join. The normal camera
