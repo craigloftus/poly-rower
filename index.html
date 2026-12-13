@@ -175,6 +175,9 @@
     </div>
   </div>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module">
+    if (new URLSearchParams(location.search).get('dev') === 'landmarks') import('./src/river-inspector.js');
+    else import('./src/main.js');
+  </script>
 </body>
 </html>

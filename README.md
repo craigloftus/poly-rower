@@ -14,9 +14,10 @@ npm run dev      # then open the printed localhost URL
 
 Pick a goal on the opening card — just row, a distance, a time (with
 optional repeats and rest periods), or a **plan** session — then row.
-Follow the buoys every 50 m. The striped pairs mark 250 m legs through
-the Boat Club, Old Bridge, Mill Meadow and Pine Light. The landmarks repeat
-every kilometre with the banks reversed. Gold flags mark distance goals.
+Follow the buoys every 50 m. The striped pairs mark 250 m legs past 20
+landmarks from the Boat Club to Regatta Green. After 5 km the landmarks
+repeat on opposite banks. Watch for deer, beavers, kingfishers and trout
+between the gates. Gold flags mark distance goals.
 Pause to resume or end any row. The phone can stay in portrait or landscape.
 Use `?fps=1` to show the rendered frame rate during a row.
 The summary shows work time, distance, stroke count and average split.
@@ -24,6 +25,11 @@ Just Row shows the next landmark, leg time and change from the previous leg.
 Single efforts include a 250 m breakdown and any remaining distance.
 Multi-stage sessions include a breakdown for each work interval. Rest time
 and distance are excluded from those results.
+
+To inspect the scenery without rowing, open `?dev=landmarks`. Pick a scene
+by name or use the left and right arrows. Drag to orbit, pinch or scroll
+to zoom, and use the top controls to pause or reset the view. Each scene
+has a shareable URL, for example `?dev=landmarks&site=kingfisher`.
 
 The plan is British Rowing's
 [Go Row beginner training plan](https://www.britishrowing.org/indoor-rowing/go-row-indoor/):

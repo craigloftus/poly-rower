@@ -5,6 +5,18 @@ import { jitterGeo } from './scenery.js';
 
 export const FOG_COLOR = 0xdfe5d4;
 
+export function createRiverScene() {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(FOG_COLOR, 120, 620);
+  const sunDir = new THREE.Vector3(-.5,.75,.35).normalize();
+  const sun = new THREE.DirectionalLight(0xfff1da, 2.4);
+  sun.position.copy(sunDir).multiplyScalar(90);
+  scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight(0xfff6e7, 0xb9d6cd, 1.62));
+  scene.add(new THREE.AmbientLight(0xfffaf0, .25));
+  return { scene, sun, sunDir };
+}
+
 // ---------------------------------------------------------------- water ----
 // CPU-cheap GPU water: sine displacement in the vertex shader, flat-facet
 // normals from screen-space derivatives in the fragment shader. Waves are

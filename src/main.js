@@ -3,7 +3,8 @@ import { createFramePacer, createFpsCounter } from './render-budget.js';
 import { createPerformanceMonitor } from './performance-monitor.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { riverCamera } from './river-camera.js';
-import { World, FOG_COLOR } from './world.js';
+import { World, createRiverScene } from './world.js';
+import { RiverLife } from './river-life.js';
 import { Course, frame as courseFrame } from './course.js';
 import { createCourseBuilder } from './course-builder.js';
 import { Boat } from './boat.js';
@@ -32,8 +33,7 @@ renderer.info.autoReset = false; // count the reflection and scene together
 renderer.toneMapping = THREE.NoToneMapping;
 document.getElementById('app').appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(FOG_COLOR, 120, 620);
+const { scene, sun, sunDir } = createRiverScene();
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
 
@@ -53,9 +53,6 @@ controls.maxDistance = 60;
 controls.maxPolarAngle = 1.52;
 
 // ------------------------------------------------------------- lights ------
-const sunDir = new THREE.Vector3(-0.5, 0.75, 0.35).normalize();
-const sun = new THREE.DirectionalLight(0xfff1da, 2.4);
-sun.position.copy(sunDir).multiplyScalar(90);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 sun.castShadow = true;
@@ -64,13 +61,11 @@ Object.assign(sun.shadow.camera, { left:-1.4, right:1.4, bottom:-1.4, top:1.4, n
 sun.shadow.normalBias = .003;
 sun.shadow.radius = 3;
 sun.shadow.intensity = .68;
-scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight(0xfff6e7, 0xb9d6cd, 1.62));
-scene.add(new THREE.AmbientLight(0xfffaf0, 0.25));
 
 // -------------------------------------------------------------- actors -----
 const sounds = new Sounds();
 const world = new World(scene);
+const life = new RiverLife(scene, world.fx);
 const course = new Course(scene, (pos) => {
   sounds.pop();
   world.fx.ring(pos, 0.5, 1.1, 1.4);
@@ -888,6 +883,7 @@ function renderFrame(now) {
   const environmentDt = pauseMenu.open ? 0 : frameDt;
   world.update(environmentDt, boatGroup.position, _frame.th, running ? stroke.v : 0);
   course.update(environmentDt, stroke.riverDist, t);
+  life.update(stroke.riverDist, world.time);
 
   perf?.mark('world');
 

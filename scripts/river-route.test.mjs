@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Course, frame, buildChunk, START, CHUNK } from '../src/course.js';
-import { RiverLog, landmark } from '../src/river-route.js';
+import { RiverLife } from '../src/river-life.js';
+import { RiverLog, landmark, sitesBetween } from '../src/river-route.js';
 
 test('river legs interpolate crossings, include the final partial leg and never duplicate a line',()=>{
   const log=new RiverLog();
@@ -14,8 +15,48 @@ test('river legs interpolate crossings, include the final partial leg and never 
   log.update(1050,230);
   assert.equal(log.rows.length,4);
   assert.deepEqual(log.intervals().at(-1),{dist:50,time:10,split:100});
-  assert.equal(landmark(4).name,landmark(0).name);
-  assert.equal(landmark(4).side,-landmark(0).side);
+});
+
+test('5 km has 20 unique stops, then mirrors the route, with sightings between gates',()=>{
+  const sites=sitesBetween(0,5000);
+  assert.equal(new Set(sites.map(site=>site.at)).size,40);
+  assert.equal(new Set(sites.filter(site=>site.distance!=null).map(site=>site.name)).size,20);
+  for(let i=0;i<20;i++) {
+    assert.equal(landmark(i+20).id,landmark(i).id);
+    assert.equal(landmark(i+20).bank,-landmark(i).bank);
+  }
+  assert.deepEqual(sitesBetween(0,120).map(site=>site.at),[33,107]);
+});
+
+test('moving subjects stay at their own sites across laps and reuse six rigs',()=>{
+  const scene=new THREE.Scene();
+  const life=new RiverLife(scene,{splash(){},ring(){}});
+  const sites=sitesBetween(0,20000).filter(site=>site.motion);
+  for (const site of sites) {
+    for (const d of [site.at-125, site.at, site.at+62]) {
+      life.update(d,d/4);
+      const rig=life.rigs.get(site.motion);
+      assert.equal(rig.root.visible,true);
+      assert.equal(rig.at,site.at);
+      const {x,z}=frame(site.at);
+      assert.ok(Math.abs(Math.hypot(rig.root.position.x-x,rig.root.position.z-z)-Math.abs(site.bank))<.001);
+    }
+  }
+  assert.equal(scene.children.length,6);
+});
+
+test('trout splashes on takeoff and landing, once each even when paused',()=>{
+  const splashes=[];
+  const life=new RiverLife(new THREE.Scene(),{splash(pos){ splashes.push(pos); },ring(){}});
+  life.update(74,10);
+  assert.equal(splashes.length,0);
+  life.update(75,11);
+  life.update(75,11);
+  assert.equal(splashes.length,1);
+  life.update(80,12.2);
+  life.update(80,12.2);
+  assert.equal(splashes.length,2);
+  assert.ok(Math.abs(splashes[0].distanceTo(splashes[1])-4)<.001);
 });
 
 test('crossings trigger once at the correct point, defer to the finish and re-arm on reset',()=>{

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { batchScenery } from './static-batch.js';
 import { mat, rng } from './util.js';
-import { LEG, landmark } from './river-route.js';
+import { LEG, sitesBetween } from './river-route.js';
 import { makeLandmark } from './landmarks.js';
 import { jitterGeo, makeTree, makePine, cmat, GREENS, DARKGREENS } from './scenery.js';
 
@@ -58,6 +58,11 @@ function place(obj, sw, lat, yaw = 0) {
   obj.rotation.y = _f.th + yaw;
 }
 
+export function placeSite(object, site) {
+  place(object, START + site.at, site.bank, site.bank > 0 ? Math.PI : 0);
+  return object;
+}
+
 // deterministic relief noise keyed on position, so chunk edges always match
 const hash = (s, k) => {
   const v = Math.sin(s * 0.137 + k * 7.31) * 437.5853;
@@ -109,23 +114,17 @@ export function buildChunk(ci) {
   const W = RIVER_HALF;
   const reedXf = [];
   // Include neighbours in the exclusion zone, even across a chunk seam.
-  const sites = [];
-  for (let i = Math.max(0, Math.floor((s0-START)/LEG)); i*LEG+START < s1+40; i++) {
-    const site = landmark(i);
-    const sw = START + site.distance + (i === 0 ? 33 : 0);
-    sites.push({ ...site, sw });
-    if (sw < s0 || sw >= s1) continue;
-    const model = makeLandmark(site.kind);
-    const lateral = [18, 0, 21, 16][site.kind];
-    place(model, sw, lateral * site.side, site.side === 1 ? Math.PI : 0);
-    g.add(model);
+  const sites = sitesBetween(s0-START-40, s1-START+40).filter(site => site.id !== 'fish');
+  for (const site of sites) {
+    if (site.at+START >= s0 && site.at+START < s1) g.add(placeSite(makeLandmark(site.id), site));
   }
-  const zone = landmark(Math.max(0, Math.round(((s0+s1)/2-START)/LEG))).kind;
+  // Preserve the original kilometre cycle of riverbank vegetation.
+  const zone = Math.max(0, Math.round(((s0+s1)/2-START)/LEG)) % 4;
   const meadow = zone === 2, forest = zone === 3;
 
   for (const side of [-1, 1]) {
     const clear = (s, radius) => sites.every(site =>
-      (site.kind !== 1 && side !== site.side) || Math.abs(site.sw - s) > radius);
+      side * site.bank < 0 || Math.abs(START + site.at - s) > radius);
     // shore slope rises out of the water, then the near shelf and far band;
     // shared edge expressions keep everything continuous across chunks
     const shoreTop = (s) => 0.34 + hash(s, side + 2) * 0.22;
@@ -195,9 +194,10 @@ export function buildChunk(ci) {
         jitterGeo(new THREE.IcosahedronGeometry(1, 0), r, 0.3),
         cmat(0x8d8f7e));
       rock.scale.setScalar(0.4 + r() * 1.3);
-      place(rock, s0 + r() * CHUNK, side * (W - 3 + r() * 3.5));
+      const along = s0 + r()*CHUNK;
+      place(rock, along, side * (W - 3 + r() * 3.5));
       rock.position.y = -0.12 * rock.scale.x;
-      g.add(rock);
+      if (clear(along, 9)) g.add(rock);
     }
     // reed beds: broad patches rooted in the shallows
     for (let i = 0; i < 4; i++) {
@@ -205,6 +205,7 @@ export function buildChunk(ci) {
       const latR = W - 3 + r() * 2.5;
       const along = 2.5 + r() * 4, deep = 1.2 + r() * 1.6;
       const n = 12 + (r() * 10) | 0;
+      const open = clear(sR, 10);
       for (let k = 0; k < n; k++) {
         rawFrame(sR + (r() - 0.5) * along, _f);
         const l = side * (latR + (r() - 0.5) * deep);
@@ -212,7 +213,7 @@ export function buildChunk(ci) {
         _e4.set((r() - 0.5) * 0.22, r() * Math.PI, (r() - 0.5) * 0.22);
         _q4.setFromEuler(_e4);
         _s4.setScalar(1).y = 0.6 + r() * 0.9;
-        reedXf.push(_m4.compose(_p4, _q4, _s4).clone());
+        if (open) reedXf.push(_m4.compose(_p4, _q4, _s4).clone());
       }
     }
   }
