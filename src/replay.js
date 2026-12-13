@@ -66,8 +66,7 @@ export class Replay {
     // present as a live machine so the sim treats the feed as real
     this.wasConnected = this.ftms.connected;
     this.ftms.connected = true;
-    this.ftms.strokeCount = null;
-    this.ftms.lastDriveStart = 0;
+    this.ftms.resetReadings();
     this.ftms.onChange?.();
     this.step();
     return this;

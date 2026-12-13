@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "explorer:build": "node scripts/build-explorer.mjs",
     "preview": "vite preview",
     "characters:sample": "node scripts/sample-stroke.mjs",
     "characters:heads": "node scripts/build-native-cast.mjs --heads",

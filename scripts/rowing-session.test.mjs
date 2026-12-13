@@ -144,3 +144,27 @@ test('every training session finishes with the prescribed work intervals and no 
     });
   }
 });
+
+test('coarse monitor metres count once while the hull glides between packets', () => {
+  const s = new Stroke(), monitor = {live:true, deviceDist:590, pace:0, spm:19};
+  s.update(1, {}, monitor);
+  assert.equal(s.dist, 0);
+  // A distance packet can arrive just before the matching stroke count.
+  monitor.deviceDist = 600;
+  s.update(.01, {}, monitor);
+  s.catchNow();
+  s.update(.01, {}, monitor);
+  assert.equal(s.dist, 10);
+  assert.ok(s.riverDist > 0 && s.riverDist < .01);
+  for (let i = 0; i < 3; i++) {
+    s.update(6, {}, monitor);
+    monitor.deviceDist += 10;
+    s.update(.01, {}, monitor);
+  }
+  s.update(15, {}, monitor);
+  assert.equal(s.dist, 40);
+  near(s.riverDist, 40, .002);
+  monitor.deviceDist = 0;
+  s.update(.1, {}, monitor);
+  assert.equal(s.dist, 40);
+});

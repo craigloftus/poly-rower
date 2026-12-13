@@ -4,7 +4,7 @@ import {Rower} from './rower.js';
 import {Boat} from './boat.js';
 import {Stroke,G} from './stroke.js';
 import {fitRowingPose} from './rowing-fit.js';
-import {CHARACTERS, DEFAULT_CHARACTER} from './characters.js';
+import {CHARACTERS, DEFAULT_CHARACTER, characterAsset} from './characters.js';
 import studies from './studies.json';
 
 const $ = selector => document.querySelector(selector);
@@ -32,7 +32,7 @@ const ids = [DEFAULT_CHARACTER,...CHARACTERS.map(c=>c.id).filter(id=>id!==DEFAUL
 const views = ['front','three_quarter','profile_left','back'];
 const name = id => id[0].toUpperCase()+id.slice(1);
 const mark = (button,active) => button.setAttribute('aria-pressed',active);
-const image = (id,key) => `${import.meta.env.BASE_URL}studies/${id}/${key}.webp`;
+const image = (id,key) => characterAsset(`studies/${id}/${key}.webp`);
 let character, entries, selected, mode = 'colour', useSheet = false;
 let angle = views.includes(url.searchParams.get('view')) ? views.indexOf(url.searchParams.get('view')) : 1;
 let preset = true;
@@ -203,6 +203,7 @@ $('#reference').onclick = () => { inspect('head'); useSheet = false; view(entrie
 $('#sheet').onclick = () => { useSheet = true; view(angle); };
 
 function saveLink() {
+  if (import.meta.env.STANDALONE) return;
   if (focusMenu.value==='head') url.searchParams.delete('focus');
   else url.searchParams.set('focus',focusMenu.value);
   if (split()) url.searchParams.set('compare',divider.hidden ? 'pair' : 'slide');
@@ -327,7 +328,7 @@ async function load(id,study) {
   character = id;
   useSheet = id==='june' && !entries && initialSheet;
   $('h1').textContent = name(id);
-  $('.river').href = './?character=' + id;
+  if (!import.meta.env.STANDALONE) $('.river').href = './?character=' + id;
   for (const button of $('#cast').children) mark(button,button.dataset.id===id);
   entries = Object.entries(studies[id]).flatMap(([group,items])=>items.map(item=>[...item,group]));
   series.replaceChildren(...Object.keys(studies[id]).map(group=>new Option(group,group)));

@@ -42,10 +42,10 @@ const f0 = courseFrame(0, {});
 const _yaw0 = new THREE.Matrix4().makeRotationY(f0.th);
 const startRel = (x, y, z) =>
   new THREE.Vector3(x, y, z).applyMatrix4(_yaw0).add(new THREE.Vector3(f0.x, 0, f0.z));
-camera.position.copy(startRel(10, 4.5, 14));
+camera.position.copy(startRel(0, 3.9, 1.4));
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(f0.x, 0.55, f0.z);
+controls.target.copy(startRel(10, 1.7, 0));
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 
@@ -98,8 +98,9 @@ const input = { held: false, queued: false };
 
 // ---------------------------------------------------------------- HUD ------
 const $ = (id) => document.getElementById(id);
-const fpsLabel = $('fps');
-const measureFps = createFpsCounter();
+const params = new URLSearchParams(location.search);
+const measureFps = params.get('fps') === '1' ? createFpsCounter() : null;
+$('fps').hidden = !measureFps;
 const elSplit = $('split'), elRate = $('rate'), elDist = $('dist');
 const elHint = $('hint'), elHud = $('hud');
 const elOverlay = $('overlay'), elSetup = $('setupCard'), elDone = $('doneCard');
@@ -114,8 +115,10 @@ const elapsed = () => startTime === null ? 0 : stroke.time - startTime;
 
 function setRunning(value) {
   running = value;
-  measureFps(0, false);
-  fpsLabel.textContent = '– FPS';
+  if (measureFps) {
+    measureFps(0, false);
+    $('fps').textContent = '– FPS';
+  }
   elOverlay.inert = value;
   elOverlay.classList.toggle('show', !value);
   elHud.inert = !value;
@@ -162,7 +165,7 @@ renderer.domElement.addEventListener('pointerup', event => {
       Math.hypot(tap.clientX-event.clientX,tap.clientY-event.clientY)<7) input.queued = true;
   tap = null;
 });
-// Pointer-picked camera and tempo controls shouldn't take Space away
+// Pointer-picked tempo controls shouldn't take Space away
 // from the stroke. Tab navigation still gives buttons native activation.
 elHud.addEventListener('mousedown', event => {
   if (event.target.closest('button')) event.preventDefault();
@@ -203,7 +206,10 @@ function pauseRow() {
 }
 $('pause').onclick = pauseRow;
 $('resume').onclick = () => pauseMenu.close();
-pauseMenu.onclose = () => { if (running) $('row').focus(); };
+pauseMenu.onclose = () => {
+  stroke.lastMetres = null;
+  if (running) $('row').focus();
+};
 $('end').onclick = () => {
   pauseMenu.close();
   if (strokes) showSummary(false);
@@ -212,8 +218,10 @@ $('end').onclick = () => {
 
 
 function rate() {
-  return ftms.live && stroke.lastCatch !== null && stroke.time - stroke.lastCatch < 4 && ftms.spm
-    ? ftms.spm : stroke.spm;
+  if (ftms.live && ftms.strokeCount !== null) {
+    return stroke.lastCatch !== null && stroke.time - stroke.lastCatch < 5 ? ftms.spm : 0;
+  }
+  return stroke.spm;
 }
 
 function fmtSplit(v) {
@@ -225,11 +233,18 @@ function fmtSplit(v) {
 // repeats/rest, and the plan week + session
 const cfg = loadPrefs(PLAN.length);
 let characterRequest = 0;
+function markCharacter(id) {
+  for (const choice of $('characterChoices').children) {
+    choice.setAttribute('aria-pressed', choice.dataset.character === id);
+  }
+}
 async function selectCharacter(id) {
   const request = ++characterRequest;
   $('characterStatus').classList.remove('error');
   $('characterStatus').textContent = 'Loading rower…';
   $('begin').disabled = true;
+  $('begin').textContent = 'Loading…';
+  markCharacter(id);
   try {
     const selected = await rower.select(id);
     if (!selected) return;
@@ -240,17 +255,18 @@ async function selectCharacter(id) {
       history.replaceState(null,'',url);
     }
     savePrefs(cfg);
-    document.querySelectorAll('#characterChoices button').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.character === id));
-    });
     $('characterStatus').textContent = `${CHARACTERS.find((c) => c.id === id).name} is ready`;
   } catch (error) {
     if (request !== characterRequest) return;
+    markCharacter(rower.character);
     $('characterStatus').classList.add('error');
     $('characterStatus').textContent = 'Couldn’t load rower. Choose an avatar to retry.';
     console.error(error);
   } finally {
-    if (request === characterRequest) $('begin').disabled = !rower.ready;
+    if (request === characterRequest) {
+      $('begin').disabled = !rower.ready;
+      $('begin').textContent = 'Begin';
+    }
   }
 }
 for (const character of CHARACTERS) {
@@ -272,7 +288,7 @@ for (const character of CHARACTERS) {
   button.addEventListener('click', () => selectCharacter(character.id));
   $('characterChoices').append(button);
 }
-const requested = new URLSearchParams(location.search).get('character');
+const requested = params.get('character');
 selectCharacter(CHARACTERS.some(c => c.id === requested) ? requested : cfg.character);
 const target = () => cfg.targets[cfg.mode];
 let workout = null;
@@ -344,6 +360,19 @@ function renderWeekRail(current, onPick) {
   }
 }
 
+const planDetails = $('planDetails');
+const compact = matchMedia('(max-height: 800px)');
+function describeSession() {
+  const session = PLAN[cfg.week - 1].sessions[cfg.session - 1];
+  $('planDesc').textContent = planDetails.open ? session.desc : session.brief;
+}
+planDetails.open = !compact.matches;
+compact.onchange = () => { planDetails.open = !compact.matches; };
+planDetails.ontoggle = () => {
+  describeSession();
+  if (planDetails.open) planDetails.scrollIntoView({block: 'nearest'});
+};
+
 function refreshSetup() {
   buildChips('modeChips',
     [['just', 'just row'], ['distance', 'distance'], ['time', 'time'], ['plan', 'plan']],
@@ -366,7 +395,7 @@ function refreshSetup() {
     $('planProgress').textContent = `${cfg.completed.length} of ${PLAN.length*2} sessions complete`;
     const week = PLAN[cfg.week - 1], sess = week.sessions[cfg.session - 1];
     renderStrip($('planStrip'), sess.stages);
-    $('planDesc').textContent = sess.desc;
+    describeSession();
     $('planTotal').textContent = `≈ ${Math.round(sess.stages.reduce((a, s) => a + stageSeconds(s), 0) / 60)} min`;
     $('planAim').textContent = week.aim;
   }
@@ -400,7 +429,7 @@ const screenWakeLock = createScreenWakeLock({
 });
 $('wakeRetry').addEventListener('click', () => screenWakeLock.retry());
 
-// Fullscreen and orientation are optional; screen wake lock is requested
+// Fullscreen is optional; screen wake lock is requested
 // separately, directly from Begin, so these promises cannot delay it.
 async function enterImmersive() {
   try {
@@ -408,7 +437,6 @@ async function enterImmersive() {
     if (!document.fullscreenElement && root.requestFullscreen) {
       await root.requestFullscreen({ navigationUI: 'hide' });
     }
-    await screen.orientation?.lock?.('landscape');
   } catch { /* unsupported or denied — carry on windowed */ }
 }
 
@@ -459,10 +487,12 @@ function beginWorkout() {
   }
   lastTick = 0;
   elRateAim.hidden = true;
-  views.select('chase');
+  delete elRate.dataset.zone;
+  views.select('follow');
   setRunning(true);
   if (!ftms.connected) $('row').focus({ preventScroll:true });
   elGoalStat.hidden = !workout;
+  if (workout) updateWorkoutHud();
   elHint.classList.add('gone');
   if (ftms.connected) {
     stroke.p = 1;
@@ -530,12 +560,6 @@ function setHint(html, autodim = false) {
   if (autodim) hintT = setTimeout(() => elHint.classList.add('dim'), 4000);
 }
 
-function rowHint(st) {
-  const parts = [st.by === 'strokes' ? `${st.amount} strokes` : 'row'];
-  if (st.intensity) parts.push(st.intensity, `${INTENSITY[st.intensity].aim} spm`);
-  return `<span>${parts.join(' · ')}</span>`;
-}
-
 function onWorkoutEvent(ev) {
   if (ev === 'done') {
     sounds.fanfare();
@@ -562,8 +586,7 @@ function onWorkoutEvent(ev) {
   } else {
     sounds.cueRow(st.intensity);
     course.setFinish(st.by === 'distance' ? workout.stageStart + st.amount : null);
-    if (st.intensity) setHint(rowHint(st), true);
-    else elHint.classList.add('gone');
+    elHint.classList.add('gone');
   }
 }
 
@@ -578,7 +601,7 @@ function updateWorkoutHud() {
     sessFills[k].parentElement.classList.toggle('cur', k === idx && active);
   }
 
-  // bottom-left goal: what to do right now, and how much of it is left
+  // Keep the current instruction and target together, away from the live rate.
   if (st.type === 'rest') {
     elGoalLabel.textContent = 'Rest';
     elGoalVal.textContent = fmtTime(Math.ceil(rem));
@@ -590,14 +613,16 @@ function updateWorkoutHud() {
       setHint(`<span>Row in ${c}…</span>`);
     }
   } else if (workout.burst) {
-    elGoalLabel.textContent = 'Burst';
-    elGoalVal.textContent = `${workout.burst.left} strokes`;
+    elGoalLabel.textContent = 'Burst · strokes';
+    elGoalVal.textContent = workout.burst.left;
     elSessStage.textContent = `burst · ${workout.burst.left} to go`;
   } else {
-    elGoalLabel.textContent = `Row ${workout.rowIndex()} of ${workout.rowCount}`;
+    elGoalLabel.textContent = st.by === 'strokes' ? 'Strokes left'
+      : workout.rowCount === 1 ? (st.by === 'time' ? 'Time left' : 'To go')
+      : `Row ${workout.rowIndex()} of ${workout.rowCount}`;
     elGoalVal.textContent = st.by === 'time' ? fmtTime(Math.ceil(rem))
       : st.by === 'distance' ? `${Math.ceil(rem)} m`
-      : `${Math.ceil(rem)} strokes`;
+      : Math.ceil(rem);
     elSessStage.textContent = !active ? 'ready'
       : st.intensity ? `row · ${st.intensity}`
       : workout.stages.length === 1 ? `To ${landmark(riverLog.rows.length + 1).name}` : 'row';
@@ -606,13 +631,14 @@ function updateWorkoutHud() {
 
   // guide stroke rate for the current intensity, judged against the live rate
   const k = active ? workout.intensity() : (st.type === 'row' ? st.intensity : null);
-  if (k) {
-    elRateAim.hidden = false;
-    elRateAim.textContent = `aim ${INTENSITY[k].aim}`;
+  elRateAim.hidden = !k;
+  const spm = Math.round(rate());
+  if (k) elRateAim.textContent = `${INTENSITY[k].aim} spm`;
+  if (k && spm) {
     const [lo, hi] = INTENSITY[k].rate;
-    elRateAim.classList.toggle('on', rate() >= lo && rate() <= hi);
+    elRate.dataset.zone = spm >= lo && spm <= hi ? 'on' : 'off';
   } else {
-    elRateAim.hidden = true;
+    delete elRate.dataset.zone;
   }
 }
 
@@ -634,15 +660,16 @@ ftms.onDriveStart = () => {
 ftms.onChange = () => {
   clearInput();
   $('manual').hidden = ftms.connected;
+  elBt.classList.toggle('linked', ftms.connected);
   elBt.textContent = ftms.connected ? 'Disconnect' : 'Connect monitor';
-  elBtStatus.textContent = ftms.connected ? `linked to ${ftms.device?.name || 'rower'}` : '';
+  elBtStatus.textContent = ftms.connected ? (ftms.device?.name || 'Connected') : '';
   if (!ftms.connected && running) setHint('<span>Monitor disconnected · hold to row</span>', true);
   if (recorder.active && !ftms.connected) stopRecording('device dropped — save it');
   refreshRec();
 };
 if (!ftms.supported) {
   elBt.disabled = true;
-  elBtStatus.textContent = 'bluetooth needs chrome or edge';
+  elBtStatus.textContent = 'Use Chrome or Edge for Bluetooth';
 }
 elBt.addEventListener('click', async () => {
   if (ftms.connected) { ftms.disconnect(); return; }
@@ -714,15 +741,16 @@ elRec.addEventListener('click', async () => {
 });
 
 // drop a saved recording anywhere on the setup card to play it back
+$('debugRow').hidden = params.get('record') !== '1';
 const dropZone = elOverlay;
 dropZone.addEventListener('dragover', (e) => {
-  if (elSetup.hidden) return;
+  if ($('debugRow').hidden || elSetup.hidden) return;
   e.preventDefault();
   dropZone.classList.add('dropping');
 });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dropping'));
 dropZone.addEventListener('drop', async (e) => {
-  if (elSetup.hidden) return;
+  if ($('debugRow').hidden || elSetup.hidden) return;
   e.preventDefault();
   dropZone.classList.remove('dropping');
   const file = e.dataTransfer.files[0];
@@ -781,8 +809,8 @@ function tick(now) {
   perf?.animationFrame(now);
   if (document.hidden || !shouldRender(now, running && !pauseMenu.open ? 120 : 30)) return;
   renderFrame(now);
-  const fps = measureFps(now, running && !pauseMenu.open);
-  if (fps !== null) fpsLabel.textContent = fps + ' FPS';
+  const fps = measureFps?.(now, running && !pauseMenu.open);
+  if (fps != null) $('fps').textContent = fps + ' FPS';
 }
 
 function renderFrame(now) {
@@ -797,7 +825,7 @@ function renderFrame(now) {
   const pose = fitRowingPose(moving ? stroke.update(dt, input, monitor) : stroke.pose(), rower.character);
 
   // follow the river: position + heading from the course centreline
-  courseFrame(stroke.dist, _frame);
+  courseFrame(stroke.riverDist, _frame);
   const c = (G.seatFinish - pose.seat) / (G.seatFinish - SEAT_CATCH);
   boatGroup.position.set(
     _frame.x,
@@ -814,7 +842,8 @@ function renderFrame(now) {
 
   sun.target.position.set(_frame.x, .65, _frame.z);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 3);
-  views.update(_frame, frameDt);
+  boatGroup.visible = shadow.visible = rower.ready;
+  views.update(_frame, frameDt, rower.ready);
 
   perf?.mark('simulation');
   boat.setPose(pose);
@@ -858,7 +887,7 @@ function renderFrame(now) {
 
   const environmentDt = pauseMenu.open ? 0 : frameDt;
   world.update(environmentDt, boatGroup.position, _frame.th, running ? stroke.v : 0);
-  course.update(environmentDt, stroke.dist, t);
+  course.update(environmentDt, stroke.riverDist, t);
 
   perf?.mark('world');
 
@@ -881,10 +910,12 @@ function renderFrame(now) {
   smoothV = lerp(smoothV, stroke.v, 1 - Math.exp(-dt * 1.6));
   if (now >= nextHud) {
     nextHud = now + 100;
-    elSplit.textContent = fmtSplit(smoothV);
+    const average = monitor?.live && !monitor.pace && monitor.avgPace;
+    $('splitLabelLive').textContent = average ? 'Avg' : 'Split';
+    elSplit.textContent = average ? (startTime === null ? '–:––' : fmtTime(average)) : fmtSplit(smoothV);
     elRate.textContent = rate() > 0 ? rate().toFixed(0) : '––';
     $('clock').textContent = fmtTime(elapsed());
-    elDist.textContent = `${stroke.dist.toFixed(0)} m`;
+    elDist.textContent = stroke.dist.toFixed(0);
   }
 
   perf?.mark('hud');
@@ -899,7 +930,7 @@ function renderFrame(now) {
 renderer.setAnimationLoop(tick);
 document.addEventListener('visibilitychange', () => {
   clearInput();
-  measureFps(0, false);
+  measureFps?.(0, false);
   last = performance.now();
   renderer.setAnimationLoop(document.hidden ? null : tick);
 });

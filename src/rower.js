@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { DEFAULT_CHARACTER } from './characters.js';
+import { DEFAULT_CHARACTER, characterAsset } from './characters.js';
 import { prepareCharacterSkinning } from './volume-skinning.js';
 
 // The Blender cycle is two seconds: drive p, recovery 1+p. No second clock.
@@ -17,7 +17,7 @@ export class Rower {
 
   async select(id = DEFAULT_CHARACTER) {
     const request = ++this.request;
-    const gltf = await this.loader.loadAsync(`${import.meta.env.BASE_URL}characters/${id}.glb?v=${import.meta.env.CHARACTER_REVISION}`);
+    const gltf = await this.loader.loadAsync(characterAsset(`characters/${id}.glb`));
     if (request !== this.request) {
       this.disposeModel(gltf.scene);
       return false;

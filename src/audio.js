@@ -1,5 +1,4 @@
-// Tiny synthesised sound effects; the context is created lazily on the
-// first user gesture so autoplay policies are satisfied.
+// The context is created on the first gesture to satisfy autoplay policies.
 export class Sounds {
   constructor() {
     this.ctx = null;
@@ -14,43 +13,40 @@ export class Sounds {
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
-  tone(freq, t0, dur, peak = 0.15, glide = 0) {
+  tone(freq, delay, duration, peak, glide = 0) {
     if (!this.ctx) return;
     const ctx = this.ctx;
-    const at = ctx.currentTime + t0;
+    const at = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, at);
-    if (glide) osc.frequency.exponentialRampToValueAtTime(freq + glide, at + dur * 0.6);
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(peak, at + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    if (glide) osc.frequency.exponentialRampToValueAtTime(freq + glide, at + duration * .6);
+    // Hold the note long enough to carry over the sound of the flywheel.
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(peak, at + .012);
+    gain.gain.linearRampToValueAtTime(peak * .72, at + duration * .42);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
     osc.connect(gain).connect(ctx.destination);
     osc.start(at);
-    osc.stop(at + dur + 0.05);
+    osc.stop(at + duration);
   }
 
-  // gentle bubble pop for course markers
-  pop() { this.tone(540, 0, 0.16, 0.12, 320); }
-  // soft two-note chime at interval boundaries
-  chime() { this.tone(660, 0, 0.3, 0.09); this.tone(880, 0.16, 0.4, 0.09); }
-  // a row stage begins; the chime climbs further with the target intensity
+  // A quieter octave helps small phone speakers carry the lower notes.
+  cue(notes, spacing, duration) {
+    notes.forEach((freq, i) => {
+      const length = i === notes.length - 1 ? duration : spacing * 1.35;
+      this.tone(freq, i * spacing, length, .32);
+      this.tone(freq * 2, i * spacing, length, .065);
+    });
+  }
+
+  pop() { this.tone(540, 0, .12, .055, 320); }
   cueRow(level) {
-    if (!level) return this.chime();
-    const seq = { low: [523, 659], medium: [587, 740], high: [659, 880, 1109] }[level];
-    seq.forEach((f, i) => this.tone(f, i * 0.15, 0.32, 0.09));
+    const notes = { low: [523, 784], medium: [659, 988], high: [659, 880, 1175] };
+    this.cue(notes[level] ?? [587, 880], .22, .48);
   }
-  // settling into a rest: the chime falls instead
-  cueRest() { this.tone(660, 0, 0.3, 0.08); this.tone(440, 0.16, 0.5, 0.08); }
-  // quick rising triple for a high-intensity burst
-  cueBurst() { this.tone(880, 0, 0.12, 0.1); this.tone(988, 0.09, 0.12, 0.1); this.tone(1175, 0.18, 0.3, 0.11); }
-  // countdown blip in the last seconds of a rest
-  tick() { this.tone(920, 0, 0.07, 0.05); }
-  // little arpeggio when the workout completes
-  fanfare() {
-    this.tone(523, 0, 0.35, 0.09);
-    this.tone(659, 0.18, 0.35, 0.09);
-    this.tone(784, 0.36, 0.6, 0.10);
-  }
+  cueRest() { this.cue([880, 659, 440], .24, .62); }
+  cueBurst() { this.cue([988, 988, 1319], .13, .38); }
+  tick() { this.tone(1047, 0, .14, .22); }
+  fanfare() { this.cue([523, 659, 784, 1047], .18, .8); }
 }

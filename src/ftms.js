@@ -29,13 +29,7 @@ export class FTMS {
   constructor() {
     this.device = null;
     this.connected = false;
-    this.spm = 0;          // strokes per minute
-    this.pace = 0;         // seconds per 500 m
-    this.watts = 0;
-    this.deviceDist = 0;   // metres reported by the machine
-    this.strokeCount = null;
-    this.lastDriveStart = 0;
-    this.lastData = 0;     // performance.now() of last notification
+    this.resetReadings();
     this.onDriveStart = null;
     this.onChange = null;
     this.onRaw = null;     // (uuid, name, DataView) — debug capture tap
@@ -43,6 +37,17 @@ export class FTMS {
     this.svc = null;
     this.rowerCh = null;
     this.watching = [];    // extra characteristics subscribed while recording
+  }
+
+  resetReadings() {
+    this.spm = 0;          // strokes per minute
+    this.pace = 0;         // seconds per 500 m
+    this.avgPace = 0;
+    this.watts = 0;
+    this.deviceDist = null;   // metres reported by the machine
+    this.strokeCount = null;
+    this.lastDriveStart = -Infinity;
+    this.lastData = 0;     // performance.now() of last notification
   }
 
   get supported() {
@@ -67,6 +72,7 @@ export class FTMS {
     const server = await device.gatt.connect();
     const svc = await server.getPrimaryService('fitness_machine');
     const ch = await svc.getCharacteristic('rower_data');
+    this.resetReadings();
     ch.addEventListener('characteristicvaluechanged', (e) => {
       this.onRaw?.(ch.uuid, 'rower_data', e.target.value);
       this.parse(e.target.value);
@@ -76,8 +82,6 @@ export class FTMS {
     this.svc = svc;
     this.rowerCh = ch;
     this.connected = true;
-    this.strokeCount = null;
-    this.lastDriveStart = 0;
     this.onChange?.();
   }
 
@@ -136,8 +140,7 @@ export class FTMS {
 
   // Rower Data (0x2AD1), live: fold a notification into the machine state and
   // raise a drive event when the stroke count ticks or power comes on.
-  parse(dv) {
-    const now = performance.now();
+  parse(dv, now = performance.now()) {
     const d = decodeRowerData(dv);
     if (d.strokeCount != null) {
       this.spm = d.spm;
@@ -146,8 +149,13 @@ export class FTMS {
     }
     if (d.dist != null) this.deviceDist = d.dist;
     if (d.pace != null) this.pace = d.pace;
+    if (d.avgPace != null) this.avgPace = d.avgPace < 0xffff ? d.avgPace : 0;
     if (d.watts != null) {
-      if (d.watts >= DRIVE_POWER_WATTS && this.watts < DRIVE_POWER_WATTS) this.driveStart(now);
+      // The MRK-R28 sends power and stroke count in separate packets.
+      // Power can rise well after the count advances for that same stroke.
+      if (this.strokeCount === null && d.watts >= DRIVE_POWER_WATTS && this.watts < DRIVE_POWER_WATTS) {
+        this.driveStart(now);
+      }
       this.watts = d.watts;
     }
     this.lastData = now;

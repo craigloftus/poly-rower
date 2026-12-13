@@ -42,6 +42,8 @@ export class Stroke {
     this.p = G.restPoint;
     this.dist = this.v = this.time = this.spm = 0;
     this.lastCatch = null;
+    this.lastMetres = null;
+    this.riverDist = 0;
     this.tempo = 1;
     this.rate = 24;
     this.sliding = false;
@@ -61,13 +63,33 @@ export class Stroke {
     // hands-away must reach its catch even if the key is released.
     this.tempo = machine?.spm > 8 ? clamp(24 / machine.spm, .55, 1.6) : 1;
     const pace = machine?.live && machine.pace;
+    // Some monitors send total metres in batches and no instantaneous pace.
+    // Credit each batch once, then move the hull smoothly through those metres.
+    const metered = machine?.deviceDist != null && !machine.pace;
+    if (!metered) this.lastMetres = null;
+    else {
+      this.lastMetres ??= machine.deviceDist;
+      if (this.lastCatch !== null) {
+        this.dist += Math.max(0, machine.deviceDist - this.lastMetres);
+        this.lastMetres = machine.deviceDist;
+      }
+    }
     const steps = Math.ceil(dt * 120);
     for (let i = 0; i < steps; i++) {
       const step = dt / steps;
       this.advance(step, input, !!machine);
+      if (metered) {
+        // Critically damped pursuit, with no jump on a 10 m notification.
+        const gap = this.dist - this.riverDist;
+        this.v += (.64 * gap - 1.6 * this.v) * step;
+        this.riverDist += Math.min(gap, this.v * step);
+        continue;
+      }
       const drag = .028 * this.v + .062 * this.v * this.v;
       const powered = pace && this.lastCatch !== null && this.time - this.lastCatch < 4;
       this.v = powered ? 500 / pace : Math.max(0, this.v + (thrustAt(this.mode, this.p) * 5 - drag) * step);
+      // Ease out any residual gap after disconnecting the monitor.
+      this.riverDist = lerp(this.riverDist, this.dist, step) + this.v * step;
       this.dist += this.v * step;
     }
     return this.pose();

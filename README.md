@@ -16,9 +16,9 @@ Pick a goal on the opening card — just row, a distance, a time (with
 optional repeats and rest periods), or a **plan** session — then row.
 Follow the buoys every 50 m. The striped pairs mark 250 m legs through
 the Boat Club, Old Bridge, Mill Meadow and Pine Light. The landmarks repeat
-every kilometre with the banks reversed. Gold flags mark distance goals. Pause to resume or end any row. The FPS counter at the lower left
-shows rendered frames per second during a row, including Bluetooth sessions.
-It samples once a second and excludes pauses and time in background tabs.
+every kilometre with the banks reversed. Gold flags mark distance goals.
+Pause to resume or end any row. The phone can stay in portrait or landscape.
+Use `?fps=1` to show the rendered frame rate during a row.
 The summary shows work time, distance, stroke count and average split.
 Just Row shows the next landmark, leg time and change from the previous leg.
 Single efforts include a 250 m breakdown and any remaining distance.
@@ -33,8 +33,8 @@ strip across the top shows the shape of the session (taller segments are
 harder), chimes mark every stage change (rising into work, higher still
 for high intensity, falling into rest, with 3-2-1 ticks before work
 resumes), and the HUD shows the current stage, what's left of it, and the
-guide stroke rate for the target intensity. Finish a session to earn its check
-mark. The app saves progress in this browser and offers the next unfinished
+guide stroke rate beside the remaining work. The live rate turns green
+in range and amber outside it. Finish a session to earn its check mark. The app saves progress in this browser and offers the next unfinished
 session. Selecting a week or ending early leaves the completion record alone.
 
 | Input | Action |
@@ -45,13 +45,15 @@ session. Selecting a week or ending early leaves the completion record alone.
 | **Tap Space** or tap the water | Queue one stroke |
 | Drag / scroll | Orbit and zoom the camera |
 | **R** | Back to the goal card |
-| Chase / Side / Close | Return to a preset camera after orbiting |
 | Connect monitor | Drive strokes from a real rower over Bluetooth FTMS |
 
 With a Fitness Machine Service rower connected (PM5 and most smart rowers;
-Chrome/Edge only), real FTMS stroke/power events drive the avatar, your
-stroke rate paces the animation, and your pace carries the boat. Starting a
-row also asks the browser to keep the screen awake where supported.
+Chrome/Edge only), the stroke counter drives the avatar. Power pulses trigger
+strokes only when the monitor supplies no counter. Your stroke rate paces
+the animation. On machines that send total metres without an instantaneous
+split, the workout uses the change in metres and the boat glides between
+readings. **Avg /500 m** shows the average pace reported by the monitor.
+Starting a row also asks the browser to keep the screen awake where supported.
 
 The card reopens where you left it — the same goal mode, that mode's target,
 repeats and rest, and the plan week and session
@@ -91,7 +93,7 @@ single frame.
 
 ## Capturing a real machine (temporary)
 
-Open **Monitor recordings** on the setup panel to capture machine data. With a monitor connected, `record ble` saves
+Add `?record=1` to the rowing URL to enable **Monitor recordings** and file replay on the setup panel. With a monitor connected, `record ble` saves
 every Bluetooth notification the machine sends, verbatim, and prompts for
 somewhere to put the file. Drop that file back on the setup card and it plays
 back through the same code path a live machine drives — the sim runs off real
@@ -161,6 +163,12 @@ Choose **Portrait** then **Compare** for June’s matched portrait and turnaroun
 `?compare=pair&focus=jaw` for the profile or `?compare=slide` for a wipe.
 The filmstrip contains historical stills. **Return to 3D** restores the installed
 model. See [June’s head study](art/characters/shared-cast/june-head.md).
+
+Run `npm run explorer:build` to package the viewer, five rowers, references
+and study archive into `dist/morning-row-explorer.html`. To write it elsewhere,
+use `npm run explorer:build -- /path/to/explorer.html`. The file works offline
+and in an iframe with `sandbox="allow-scripts"`. Load it on request as the
+complete archive is about 29 MB. Allow 750 px of height for the controls.
 
 - Editable shared source and configuration: `art/characters/shared-cast/`.
 - Losslessly compressed runtime GLBs: `public/characters/`.
