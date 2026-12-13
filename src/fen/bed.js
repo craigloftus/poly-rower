@@ -89,6 +89,11 @@ function gravel(b,r,x,z,size){
 
 export function sand(b,start){
   const face=dice(7451+Math.imul(start,1597334677));
+  const area=(a,b,c)=>(b.p.z-a.p.z)*(c.p.x-a.p.x)-(b.p.x-a.p.x)*(c.p.z-a.p.z);
+  function facet(p,q,t){
+    const tint=face(0,.12);
+    for(const v of [p,q,t])b.vertex(v.p,mix(v.c,0xffdfb4,tint),0);
+  }
   let last;
   for(let i=0;i<=span*2;i++){
     // Both neighbours reconstruct the same boundary row by its world x.
@@ -103,11 +108,17 @@ export function sand(b,start){
       const c=mix(0x665f49,0xf3d48d,.65*run+.35*grit);
       row.push({p,c});
       if(i&&j){
-        const corners=[last[j-1],last[j],row[j],row[j-1]];
-        if(face()<.5)corners.push(corners.shift());
-        for(const k of [1,3]){
-          const tint=face(0,.12);
-          for(const v of [corners[0],corners[k],corners[2]])b.vertex(v.p,mix(v.c,0xffdfb4,tint),0);
+        // At a tight bend, a jittered cell can be concave. Choose the
+        // diagonal that gives the smaller of its two triangles more room.
+        const nw=last[j-1], ne=last[j], se=row[j], sw=row[j-1];
+        const main=Math.min(area(nw,ne,se),area(nw,se,sw));
+        const other=Math.min(area(nw,ne,sw),area(ne,se,sw));
+        if(main>other){
+          facet(nw,ne,se);
+          facet(nw,se,sw);
+        }else{
+          facet(nw,ne,sw);
+          facet(ne,se,sw);
         }
       }
     }

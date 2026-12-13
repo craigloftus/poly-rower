@@ -51,13 +51,18 @@ test('Fen has shallow margins and a continuous sculling channel over riffles and
   assert.ok(shallow < .55 && deep > 1.25);
 });
 
-test('Jittered sand meshes agree at both sides of each streamed join', async () => {
+test('Jittered sand meshes face upwards and agree across streamed joins', async () => {
   const {sand}=await import('../src/fen/bed.js');
   const {Brush}=await import('../src/fen/brush.js');
   for(const x of [-5,0,35,415,1160,3780,5240]){
     function edge(start){
       const b=new Brush(), vertices=new Set();
       sand(b,start);
+      const p=b.points;
+      for(let i=0;i<p.length;i+=9){
+        const up=(p[i+5]-p[i+2])*(p[i+6]-p[i])-(p[i+3]-p[i])*(p[i+8]-p[i+2]);
+        assert.ok(up>0,'folded sand at '+p[i]);
+      }
       for(let i=0;i<b.points.length;i+=3){
         if(Math.abs(b.points[i]-x)<.25)vertices.add(b.points.slice(i,i+3).join(','));
       }
