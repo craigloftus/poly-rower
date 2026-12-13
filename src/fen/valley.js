@@ -265,7 +265,7 @@ export async function landscape(scene,material){
     const p=V(r(-1,1.1),r(4.37,5.3),r(-5,.3));
     oak.oval(p,.72,.48,.72,mix(0x344726,0x899f33,r()),0,.48);
     for(let j=0;j<8;j++){
-      const q=radial(p,j*2.4,.41,r(-.69,.01));
+      const q=radial(p,j*2.4,.36,r(-.49,.01));
       oak.oval(q,.129,.19,.125,mix(0x335439,0xa8a030,r()),0,.87);
     }
   }
