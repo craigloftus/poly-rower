@@ -1,6 +1,6 @@
 # The Listening Fen
 
-A field guide for extending the 360 m study. Look at the scene from a moving
+A field guide for extending the 5 km route. Look at the scene from a moving
 shell first. The eye should be able to follow the open water round the next
 bend even on a small screen.
 
@@ -39,15 +39,38 @@ references. The course dimensions and depths are invented for the game.
 4. **Separate the planes.** Keep June, the oars and overhanging leaves crisp.
    Let mist collect in alternating gaps over the river and between trees.
    Check the sky in portrait, where the upper half of the dome is exposed.
-5. **Paint at two scales.** Give the forms their light and shade in world
-   space. Add paper and strokes at the last stage. Gouache keeps the clearest
-   midtones for rowing. Watercolour tests how the planes hold together when
-   edges bleed. Woodcut exposes repeated silhouettes and misplaced edges.
+5. **Finish in a separate pass.** Check the unpainted scene in Original.
+   Landforms, shadows, mist, water, plants and reflections all belong here.
+   `light.render` produces the complete frame before `illustration.present`
+   combines neighbouring colours. Keep the watercolour bleed local to edges.
+   Reserve the noise map for clouds and drifting mist.
+
+## Follow the valley
+
+The distance counter measures the curved centre line. The x coordinates in
+`river.js` measure along the valley, so use `metres(x)` for a sign or a link.
+A cut widens one bank around a low island. Keep the marked course clear and
+let the quieter side channel shelter wildlife. The shell follows one course.
+
+- **Upper river** · Follow the station and the footbridge to the mill.
+  Trace the high leat, sluice, wheel and tailrace. The cottages lead out
+  into open water at the ferry and heronry, then the chalk springs.
+- **Middle river** · The electric orchard line crosses on the way into
+  the fruit fields. Look for hive boxes, the turning windpump, a seed
+  exchange with winter gardens and moored growing beds.
+- **Lower river** · The landing at the pottery leads to the market quay.
+  The observatory marks a second chalk ridge. Three Arches leads into
+  the boat works and the last open reach at Regatta Green.
+
+Open a stop with `?view=mill`, substituting its ID from `places` in
+`src/fen/river.js`. The same list populates the inspector. Model each stop
+in local metres with the quay along x, water at y = 0 and positive z inland.
+Use `part` for moving pieces so they stay out of the static shadow map.
 
 ## Review a change
 
 Open [the inspector](https://craigloftus.net/poly-rower/fen.html?inspect=1).
-Compare all three treatments with the camera still, then move through the
+Compare Original and all three treatments with the camera still, then move through the
 same spot. Check the opening, station landing, trout pool, high view over the
 shallows, and both sides of the bridge. Start rowing from a detail view to
 return to the boat. Rotate a phone in both directions and watch for hitches as
@@ -55,4 +78,6 @@ new stretches of bed enter view.
 
 Use the frame counter on the target phone. The underwater pass draws only
 nearby geometry, the reflection runs at reduced resolution and the sun's
-height map is baked once. Keep those costs bounded when adding another bend.
+height map travels in 42 m steps. Stream 30 m reaches on either side of the
+shell and recycle the meshes when they leave the window. Test repeated jumps
+and a second lap so a rest or replay cannot accumulate a whole valley in memory.

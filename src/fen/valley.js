@@ -1,7 +1,8 @@
+import { Group } from 'three/webgpu';
 import { wood, copses, crown, birches } from './wood.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Brush, dice, mix, offset, radial, V, along, tau } from './brush.js';
-import { bank, islandStart, islandEnd, islandBank } from './river.js';
+import { Brush, recycle, dice, mix, offset, radial, V, along, tau } from './brush.js';
+import { bank, cuts, eyot, meadow, scar, broad, landing, islandStart, islandEnd, islandBank } from './river.js';
 
 const willowUrl=import.meta.env.BASE_URL+'fen/willow.glb';
 const {sin,cos}=Math;
@@ -74,7 +75,8 @@ function shelf(b,r,start,end,edge,s,island=false){
   let last;
   for(let i=0;i<=steps;i++){
     const x=start+i*(end-start)/steps;
-    const m=island?Math.min(1,(x-start)*.32,(end-x)*.32):1;
+    const m=Array.isArray(island)?(eyot(x,1)-eyot(x,-1))/9.2:
+      island?Math.min(1,(x-start)*.32,(end-x)*.32):1;
     const height=m*(.61+.13*sin(x*.94)+.18*sin(.37*x));
     const row=[p(x,0,-.05),p(x,.62*m,.21*m),p(x,2.4*m,height),p(x,island?4.6*m:7,.91*m)];
     if(!island)row.push(p(x,27,2.1+1.5*cos(x*.18)),p(x,68,8+3*sin(x*.11)));
@@ -98,14 +100,20 @@ function shelf(b,r,start,end,edge,s,island=false){
         lilies(b,pads,pad);
       }
     }
-    const reed=sin(x*.63+s)>.14;
-    const patch=sin(x*.37+s*2)+cos(x*1.89);
+    const reed=sin(x*.63+s)>.14-broad(x)*.51;
+    const patch=sin(x*.37+s*2)+cos(x*1.89)+meadow(x)*.41;
     const yellow=patch>.82;
     const col=reed?0x718641:mix(0x5f8037,0xf6d64f,r(.18,.78));
     for(let j=0;j<(x<42?19:8);j++){
       const d=r(reed?-.33:.32,2.37)*m;
       const root=p(x+r(-.38,.38),d,Math.max(-.09,d*height/2.4-.028));
       const flower=patch>.22&&d>.69&&r()<.55 ? (yellow?0xffbf19:0xa365c1) : false;
+      if(j===0 && meadow(x)>.23){
+        for(let k=0;k<12;k++){
+          const hue=sin(x*.18+k*.12)>.3?0xf2edd1:0xb277bc;
+          grass(b,r,p(x+r(-.37,.37),r(2,6.9),height*.48+.41),r(.28,.74),0x8aa043,hue);
+        }
+      }
       grass(b,r,root,r(.27,reed?.92:.55),col,flower);
     }
     if((!island && x>-5 && x<-3) || (x>14 && r()<.018)){
@@ -136,35 +144,77 @@ export async function landscape(scene,material){
   const model=await new GLTFLoader().loadAsync(willowUrl);
   const geo=model.scene.children[0].geometry;
   geo.setAttribute('pigment',geo.attributes.color);
-  function willow(p,scale,turn){
-    const tree=model.scene.children[0].clone();
+  const willows=[];
+  function willow(parent,p,scale,turn){
+    const tree=willows.pop()||model.scene.children[0].clone();
     tree.material=material;
     tree.position.copy(p);
     tree.scale.setScalar(scale);
     tree.rotation.y=turn;
-    scene.add(tree);
+    parent.add(tree);
   }
   const far=new Brush();
   ridge(far,r,476,93,0x9aa2cc);
   ridge(far,r,353,37,0x7186a8);
-  // The receiver sits on a long wooded escarpment.
-  far.oval(V(208,-5,-87),88,31,48,0x537854,1);
+  // The outer skyline is a distant backdrop. Only the close slopes have
+  // parallax. Shared willow geometry survives eviction of its parent reach.
+  const skyline=far.mesh(material);
+  scene.add(skyline);
+  const escarpment=new Brush();
+  escarpment.oval(V(208,-5,-87),88,31,48,0x537854,1);
   for(let i=0;i<260;i++){
     const x=r(120,296),z=r(-112,-39);
     const y=31*Math.sqrt(Math.max(0,1-((x-208)/88)**2-((z+87)/48)**2))-6;
-    if(y>0)far.oval(V(x,y,z),5,r(2,5),5,0x345951);
+    if(y>0)escarpment.oval(V(x,y,z),5,r(2,5),5,0x345951);
   }
-  copses(far);
-  scene.add(far.mesh(material));
-  for(let start=-24;start<456;start+=30){
-    wood(scene,material,start);
+  copses(escarpment);
+  const slopes=escarpment.mesh(material);
+  scene.add(slopes);
+  function reach(start){
+    const group=new Group();
+    const random=dice(start*719+1995);
     const edge=new Brush();
-    for(const s of [-1,1])shelf(edge,r,start,start+30,x=>bank(x,s),s);
-    const bankMesh=edge.mesh(material);
-    bankMesh.userData.edge=start;
-    scene.add(bankMesh);
+    wood(group,material,start);
+    for(const s of [-1,1]){
+      shelf(edge,random,start,start+30,x=>bank(x,s),s);
+      for(let i=0;i<16;i++){
+        const x=start+random(0,30);
+        if(x<342)continue;
+        const wall=scar(x)*(s<0?1:.42);
+        const z=bank(x,s);
+        const height=3+wall*16+2.5*sin(.053*x+s);
+        const d=random(27,55);
+        edge.oval(V(x,height*.15,z+s*d),13,height+random(1,5),13,mix(0x30594b,0x778751,random()));
+        if(wall>.04){
+          const toe=V(x,-1,z+s*(8+random(0,6)));
+          edge.oval(toe,5,wall*random(6,13)+1,4.66,mix(0x777067,0xd6cba1,random()),1);
+          const peak=offset(toe,0,wall*9,0);
+          crown(edge,random,peak,2.4,2.24,0x3b633b,false);
+        }
+      }
+      const mid=start+15;
+      if(mid>420 && !landing(mid,s) && !landing(start,s)){
+        if(random()<.29)birches(group,material,[[mid,s]]);
+        if(random()<.52-meadow(mid)*.32)willow(group,V(mid,.42,bank(mid,s)+s*2.6),random(.84,1.39),s<0?Math.PI:0);
+      }
+    }
+    for(const [lo,hi] of cuts){
+      const a=Math.max(start,lo),b=Math.min(start+30,hi);
+      if(b<=a)continue;
+      for(const s of [-1,1])shelf(edge,random,a,b,x=>eyot(x,-s),s,[lo,hi]);
+      const mid=(a+b)*.5;
+      if(mid>lo+8 && mid<hi-8){
+        const z=(eyot(mid,1)+eyot(mid,-1))*.5;
+        if(random()<.47)willow(group,V(mid,.74,z),random(.65,1.1),random(0,tau));
+        for(let i=0;i<7;i++)crown(edge,random,V(mid+random(-3,3),.81,z+random(-1,1)),1.5,random(.51,1.66),0x638343,false);
+      }
+    }
+    const mesh=edge.mesh(material);
+    mesh.userData.edge=start;
+    group.add(mesh);
+    return group;
   }
-  birches(scene,material);
+  birches(scene,material,[[21,-1],[35,1],[73,1],[113,-1],[173,1],[225,-1],[275,-1],[302,1],[341,-1]]);
   const island=new Brush();
   for(let i=0;i<740;i++){
     const x=r(16.8,23),z=2.65+.21*(x-16);
@@ -179,10 +229,10 @@ export async function landscape(scene,material){
   }
   for(let i=0;i<18;i++)island.oval(V(r(23,32),.8,r(1.9,4.1)),r(.6,1.7),r(.45,1.01),1,0x698d36,1,.34,0xffdb51,.68);
   scene.add(island.mesh(material));
-  willow(V(24,.71,5.62),1.02,0);
-  willow(V(49,.72,9.3),1.24,-1.4);
+  willow(scene,V(24,.71,5.62),1.02,0);
+  willow(scene,V(49,.72,9.3),1.24,-1.4);
   for(const [x,s,k] of [[64,-1,1],[91,1,1.47],[124,-1,1.27],[144,1,1],[183,1,1.32],[204,-1,1.3],[257,1,1],[268,1,1.31],[309,-1,1],[356,1,1.14],[403,-1,1.5]]){
-    willow(V(x,.45,bank(x,s)+s*2.4),k,s<0?Math.PI:0);
+    willow(scene,V(x,.45,bank(x,s)+s*2.4),k,s<0?Math.PI:0);
   }
   const oak=new Brush();
   const leaves=dice(721);
@@ -219,4 +269,30 @@ export async function landscape(scene,material){
     oak.oval(V(-4.88,.02,s*2.19),.43,.32,.66,0x766667,1,0,0xffce96,.67);
   }
   scene.add(oak.mesh(material));
+  const reaches=new Map();
+  return x=>{
+    skyline.position.x=Math.max(0,x-160);
+    slopes.visible=x<520;
+    const here=30*Math.floor((x+24)/30)-24;
+    for(const [start,group] of reaches){
+      if(Math.abs(start-here)<=150)continue;
+      scene.remove(group);
+      for(const child of group.children){
+        if(child.geometry===geo)willows.push(child);
+        else recycle(child);
+      }
+      group.clear();
+      reaches.delete(start);
+    }
+    for(let start=Math.max(-24,here-150);start<=here+150;start+=30){
+      if(!reaches.has(start)){
+        const group=reach(start);
+        reaches.set(start,group);
+        scene.add(group);
+      }
+      for(const child of reaches.get(start).children){
+        if(child.userData.edge!=null)child.visible=Math.abs(x-start-15)<143;
+      }
+    }
+  };
 }

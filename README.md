@@ -13,15 +13,17 @@ npm run dev      # then open the printed localhost URL
 ## The Listening Fen
 
 Open `/poly-rower/fen.html` on localhost or HTTPS in a WebGPU browser for a separate
-360 m sculling experiment. Choose **Row the fen** for an automatic run, hold the
+5 km sculling experiment. Choose **Row the fen** for an automatic run, hold the
 water or Space to row manually, or connect an FTMS monitor over Web Bluetooth.
 The finish offers a replay. The workout planner remains at the main URL.
 
 - `fen.html?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
   the course, change the camera, lighting or rate, and check the frame counter.
-- Choose Gouache, Watercolour or Woodcut from the inspector, or open
-  `?style=gouache`, `?style=wash` or `?style=print` on the Fen page.
-  `?view=pool` and `?view=hide` open the trout pool and field station.
+- Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
+  `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
+- `?view=pool` and `?view=hide` open the trout pool and field station.
+  Try `?view=mill`, `?view=tram`, `?view=sails` or `?view=market` further on.
+  A stroke or the play button takes you back to the follow camera.
   See the [Fen field guide](art/fen/README.md) for the visual principles.
 - `fen.html?clean=1&auto=1&at=275` plays the approach to the bridge without a HUD.
 - `blender -b --factory-startup --python-exit-code 1 -P scripts/fen-willow.py`

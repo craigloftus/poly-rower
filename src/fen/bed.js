@@ -2,8 +2,8 @@
 // Build the visible shallows in short, deterministic sections as the boat moves.
 import * as T from 'three/webgpu';
 import {wgslFn, attribute, positionLocal, positionWorld, texture, screenUV} from 'three/tsl';
-import {Brush, V, dice, mix, offset, radial, tau} from './brush.js';
-import {bank, centre, heading, islandBank, islandStart, islandEnd} from './river.js';
+import {Brush, recycle, V, dice, mix, offset, radial, tau} from './brush.js';
+import {channel,eyot,bank, centre, heading, islandBank, islandStart, islandEnd} from './river.js';
 
 const {sin,cos,abs}=Math;
 const span=5;
@@ -14,10 +14,14 @@ export function depth(x,z){
     const island=Math.max(islandBank(x,-1)-z,z-islandBank(x,1));
     margin=Math.min(margin,island+Math.max(0,2-Math.min(x-islandStart,islandEnd-x)));
   }
+  const cut=channel(x);
+  if(cut && x>=cut[0] && x<=cut[1]){
+    margin=Math.min(margin,Math.max(eyot(x,-1)-z,z-eyot(x,1)));
+  }
   const riffle=.5+.5*cos(x*.23+z*.34);
-  const channel=1.16-.48*riffle+.23*sin(x*.35-z*.46)+.08*cos(x*1.53+z*1.19);
+  const pool=1.16-.48*riffle+.23*sin(x*.35-z*.46)+.08*cos(x*1.53+z*1.19);
   const shoal=.16+Math.max(0,margin)*(.17+.053*cos(x*.45));
-  return Math.max(.16,Math.min(channel,shoal));
+  return Math.max(.16,Math.min(pool,shoal));
 }
 
 function crowfoot(b,r,p,length,slope){
@@ -188,7 +192,7 @@ export function makeBed(time,shade,speed){
       const x=Math.floor(camera.position.x/span)*span;
       for(const [key,part] of parts)if(key<x-20||key>x+20){
         scene.remove(part);
-        part.geometry.dispose();
+        recycle(part);
         parts.delete(key);
       }
       for(let key=x-20;key<=x+20;key+=span)if(!parts.has(key)){

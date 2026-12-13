@@ -1,6 +1,6 @@
 import { Group, MeshBasicMaterial, RingGeometry, Mesh, DoubleSide, MathUtils } from 'three/webgpu';
 import { Brush, offset, V, dice } from './brush.js';
-import { bank } from './river.js';
+import { bank, cuts, eyot, heading } from './river.js';
 
 const black=0x241e25, ivory=0xffe5b6;
 function roe(parent,material,p,size,young,turn=young?-.95:-.21){
@@ -142,10 +142,11 @@ function skein(scene,material){
     scene.add(g);
     flock.push({g,a,b,i,y:r(-.77,.77)});
   }
-  return t=>{
+  return (t,x)=>{
+    const reach=Math.round((x-31)/397);
     for(const {g,a,b,i,y} of flock){
-      const d=t*1.84+i*1.25;
-      g.position.set(117+i*.68,18+Math.abs(i)*.55+y+Math.sin(d*.16),-36+d);
+      const d=(t*1.84)%156+i*1.25;
+      g.position.set(117+reach*397+i*.68,18+Math.abs(i)*.55+y+Math.sin(d*.16),-74+(d+38)%156);
       a.rotation.z=-(b.rotation.z=.14+.28*Math.sin(t*4.8+i));
     }
   };
@@ -168,18 +169,75 @@ function rings(scene){
     }
   };
 }
+// Quiet water just inside the island makes a refuge out of the line of
+// the blades. One family can serve all the cuts, which are well separated.
+function backwaters(scene,material){
+  const swan=new Brush(),white=0xfff4d8;
+  swan.oval(V(0,.14,0),.55,.231,.219,white,1);
+  for(const s of [-1,1])swan.oval(V(-.12,.248,.141*s),.364,.199,.11,white,1);
+  swan.path([V(.32,.19,0),V(.48,.47,0),V(.39,.77,0),V(.43,.95,0),V(.55,.99,0)],[.107,.069,.055,.057,.071],white,7);
+  swan.oval(V(.55,.98,0),.117,.076,.078,white,1);
+  swan.oval(V(.624,.996,0),.067,.047,.071,black);
+  swan.rod(V(.64,.97,0),V(.77,.933,0),.045,.018,0xf58c2d);
+  const cygnet=new Brush();
+  cygnet.oval(V(0,.078,0),.216,.131,.117,0xb6a798,1);
+  cygnet.oval(V(.147,.225,0),.086,.092,.087,0xd5c3a8,1);
+  cygnet.rod(V(.19,.213,0),V(.29,.191,0),.043,.021,0x474953);
+  const family=[swan.mesh(material),cygnet.mesh(material)];
+  family.push(family[1].clone(),family[1].clone());
+  const otter=new Brush(),fur=0x55392d;
+  otter.oval(V(0,.005,0),.48,.145,.16,fur,1);
+  otter.oval(V(.38,.114,0),.161,.132,.15,fur,1);
+  otter.oval(V(.475,.081,0),.122,.084,.117,0xb07a51);
+  otter.oval(V(.566,.125,0),.046,.035,.041,black);
+  for(const s of [-1,1]){
+    otter.oval(V(.312,.209,s*.104),.046,.051,.038,fur);
+    otter.oval(V(.49,.166,s*.093),.018,.02,.018,black);
+  }
+  otter.rod(V(-.37,0,0),V(-.92,-.025,.177),.081,.018,fur);
+  const swimmer=otter.mesh(material),trail=rings(scene);
+  scene.add(...family,swimmer);
+  const seed=Math.random()*20;
+  return (t,x)=>{
+    const cut=cuts.find(([a,b])=>a-85<x && x<b+28);
+    const young=cut && (cut[0]%3)!==0;
+    family.forEach(m=>m.visible=!!young);
+    swimmer.visible=!!cut&&!young;
+    trail(t,swimmer.position,0);
+    if(!cut)return;
+    const [a,b,s]=cut;
+    const mid=(a+b)*.5;
+    const phase=t*(young?.082:.25)+seed+a;
+    const u=mid+Math.sin(phase)*7;
+    const direction=Math.atan2(s*Math.sin(phase)*.29,Math.cos(phase));
+    const place=(m,i)=>{
+      const d=i*(young?.67:0);
+      const k=u-d*Math.cos(direction);
+      const y=young?.013*Math.cos(t*2+i):-.44*MathUtils.smootherstep(Math.cos(phase*3),.21,.76);
+      m.position.set(k,y,eyot(k,-s)-s*(1.85+.46*Math.sin(phase+i*2)));
+      m.rotation.y=-heading(k)-direction;
+    };
+    if(young)family.forEach(place);
+    else place(swimmer,0);
+    const lead=young?family[0]:swimmer;
+    trail(t,lead.position,.51+lead.position.y);
+  };
+}
+
 export function wildlife(scene,material){
+  const swim=backwaters(scene,material);
   const doe=roe(scene,material,V(2.1,0,-4.96),1.20,false);
   const calf=roe(scene,material,V(2.54,.205,-6.05),.78,true);
   const bird=kingfisher(scene,material),birds=skein(scene,material);
   const sip=rings(scene),port=rings(scene),starboard=rings(scene);
   const splash=V(1.88,0,-3.86);
-  const other=[84,243,316].map((x,i)=>{
-    const s=i===1?1:-1;
+  const other=[84,243,316,727,1443,2042,2653,3096,3402,3859,4316,4580].map((x,i)=>{
+    const s=i%2?1:-1;
     return roe(scene,material,V(x,0,bank(x,s)-s*.38),1.08,false,s===1?Math.PI:0);
   });
   return (t,x,shell,boat)=>{
-    calf(t); bird(t,x);birds(t);
+    swim(t,x);
+    calf(t); bird(t,x);birds(t,x);
     sip(t,splash,1-doe(t));
     for(const play of other)play(t+x*.11);
     const opacity=shell.visible?1:0;

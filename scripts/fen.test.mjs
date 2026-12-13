@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bank, centre, finish, heading, riverX, islandBank, islandStart, islandEnd } from '../src/fen/river.js';
+import { bank, centre, cuts, eyot, places, metres, finish, heading, riverX, islandBank, islandStart, islandEnd } from '../src/fen/river.js';
 import { G } from '../src/stroke.js';
 
 test('Fen route credits true metres through the bends', () => {
@@ -49,4 +49,40 @@ test('Fen has shallow margins and a continuous sculling channel over riffles and
     }
   }
   assert.ok(shallow < .55 && deep > 1.25);
+});
+
+test('Every island leaves a deep main fairway and an open backwater', async () => {
+  const { depth } = await import('../src/fen/bed.js');
+  for (const [a,b,s] of cuts) {
+    for (let x=a; x<=b; x+=.25) {
+      const inner=eyot(x,-s), outer=eyot(x,s);
+      assert.ok(s*(inner-centre(x))>G.pinZ+G.outboard+2);
+      assert.ok(s*(bank(x,s)-outer)>4);
+      assert.ok(depth(x,inner)<.2 && depth(x,outer)<.2);
+      assert.ok(depth(x,(outer+bank(x,s))/2)>.35);
+    }
+  }
+});
+
+test('All named stops load on the 5 km route and release their scenery on departure', async () => {
+  const { Group,MeshBasicMaterial }=await import('three/webgpu');
+  const { settlements }=await import('../src/fen/places.js');
+  const scene=new Group(), material=new MeshBasicMaterial();
+  const update=settlements(scene,material);
+  assert.equal(finish,5000);
+  assert.equal(new Set(places.map(p=>p.id)).size,places.length);
+  for(const {x,side} of places){
+    assert.ok(metres(x)<=finish);
+    update(x,10);
+    const here=scene.children.find(child=>child.position.x===x);
+    assert.equal(here.position.z,bank(x,side));
+    for(const mesh of here.children){
+      const pos=mesh.geometry.attributes.position;
+      assert.ok(pos.count>0 && pos.array.every(Number.isFinite));
+      assert.equal(pos.count,mesh.geometry.attributes.pigment.count);
+    }
+    update(0,12);
+    assert.equal(scene.children.length,0);
+  }
+  material.dispose();
 });

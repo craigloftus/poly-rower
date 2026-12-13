@@ -1,5 +1,5 @@
 import { Brush,dice,mix,offset,radial,along,tau,V } from './brush.js';
-import { bank } from './river.js';
+import { bank, meadow, broad, landing } from './river.js';
 
 // Unequal scallops around a shaded centre. The edge facing the morning light
 // catches yellow leaf tips, while the low branches stay a dark blue-green.
@@ -69,6 +69,7 @@ export function wood(scene,material,start){
     for(let j=0;j<15;j++){
       const x=start+r(0,30),d=r(9,51);
       if((x<42&&d<21)||Math.abs(x-290)<4)continue;
+      if(x>360&&(landing(x,s)&&d<19 || (d<26&&r()<meadow(x)*.87+broad(x)*.45)))continue;
       const h=r(6,13)*(x<119&&s<0?.58:1),p=at(x,d,.02*d);
       alder(b,r,p,h,false);
       for(let i=0;i<4;i++){
@@ -78,7 +79,7 @@ export function wood(scene,material,start){
     }
     for(let j=0;j<8;j++){
       const x=start+r(0,30);
-      if(x<22 || (s>0&&x<50) || Math.abs(x-290)<5)continue;
+      if(landing(x,s) || (x>360&&r()<meadow(x)*.81) || x<22 || (s>0&&x<50) || Math.abs(x-290)<5)continue;
       const grove=Math.sin(x*.091+s)+.6*Math.sin(x*.28);
       const p=at(x,r(1.86,6),.43);
       if(grove<-.36 && j%3===0){
@@ -112,9 +113,9 @@ export function copses(b){
 
 // Silver birch colonise the high, drier side of the reed beds. Narrow pale stems
 // and pendulous sprays read through the darker, spreading alder crowns.
-export function birches(scene,material){
+export function birches(scene,material,sites){
   const r=dice(479);
-  for(const [x,s] of [[21,-1],[35,1],[73,1],[113,-1],[173,1],[225,-1],[275,-1],[302,1],[341,-1]]){
+  for(const [x,s] of sites){
     const b=new Brush();
     for(let i=0;i<6;i++){
       const a=x+r(-5,5);

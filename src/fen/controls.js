@@ -1,10 +1,10 @@
 import { createScreenWakeLock } from '../wake-lock.js';
 import { FTMS } from '../ftms.js';
 import { Stroke } from '../stroke.js';
-import { finish } from './river.js';
+import { finish, places, metres } from './river.js';
 
 const el=id=>document.getElementById(id);
-export function controls(canvas,params,light,shell){
+export function controls(canvas,params,light,shell,art){
   const stroke=new Stroke(), monitor=new FTMS();
   const wake=createScreenWakeLock();
   let awake=false;
@@ -56,11 +56,30 @@ export function controls(canvas,params,light,shell){
   el('play').onclick=toggle;
   el('tools').onclick=()=>inspect(true);
   el('close').onclick=()=>inspect(false);
+  el('reach').max=finish;
   el('reach').oninput=e=>seek(Number(e.target.value));
-  el('view').onchange=e=>{
+  function share(id,at){
+    const url=new URL(location.href);
+    url.searchParams.delete('view');
+    url.searchParams.delete('at');
+    if(id)url.searchParams.set('view',id);
+    else url.searchParams.set('at',at);
+    history.replaceState(null,'',url);
+  }
+  el('reach').onchange=()=>share('',distance);
+  const preset=el('view');
+  for(const {x,id,name} of places){
+    const approach=x-({tram:33,arches:29,sails:33,observatory:23,regatta:25}[id]||11);
+    const option=new Option(name+' · '+metres(x)+' m',[metres(approach),2.35,0].join(','));
+    option.dataset.site=id;
+    preset.add(option);
+  }
+  preset.onchange=e=>{
     const [metres,height,orbit]=e.target.value.split(',').map(Number);
     seek(metres);
-    focus=e.target.selectedOptions[0].dataset.focus||'';
+    const option=e.target.selectedOptions[0];
+    focus=option.dataset.focus||option.dataset.site||'';
+    share(focus,metres);
     if(focus==='pool'){
       boatBeforePool=shell.visible;
       showBoat(false);
@@ -72,15 +91,15 @@ export function controls(canvas,params,light,shell){
     inspect(false);
   };
   const style=el('style');
-  if(params.has('style'))style.value=params.get('style');
+  style.value=params.get('style')||'wash';
+  if(!style.value)style.value='wash';
   style.onchange=()=>{
-    light.art.style.value=style.selectedIndex;
+    art.select(style.value);
     const url=new URL(location.href);
     url.searchParams.set('style',style.value);
     history.replaceState(null,'',url);
   };
-  if(style.selectedIndex<0)style.selectedIndex=0;
-  light.art.style.value=style.selectedIndex;
+  art.select(style.value);
   el('rate').oninput=e=>{
     stroke.rate=Number(e.target.value);
     el('spm').textContent=stroke.rate+' spm';
@@ -131,13 +150,12 @@ export function controls(canvas,params,light,shell){
     stroke.catchNow();
   };
   seek(Number(params.get('at'))||0);
-  const preset=el('view');
-  const stop=Array.from(preset.options).find(option=>option.dataset.focus===params.get('view'));
+  const stop=Array.from(preset.options).find(option=>(option.dataset.focus||option.dataset.site)===params.get('view'));
   if(stop){
     preset.value=stop.value;
     preset.dispatchEvent(new Event('change'));
   }
-  auto=!focus&&params.has('auto');
+  auto=focus!=='hide'&&focus!=='pool'&&params.has('auto');
   inspect(params.has('inspect'));
   document.querySelector('main').hidden=params.has('clean');
   return {
@@ -147,6 +165,7 @@ export function controls(canvas,params,light,shell){
     get angle(){return el('orbit').valueAsNumber*Math.PI/180;},
     get height(){return el('height').valueAsNumber;},
     update(dt,now){
+      if(auto&&focus&&distance>origin+1)follow();
       light.day.value=el('day').valueAsNumber;
       light.mist.value=el('mist').valueAsNumber;
       if(!paused&&distance<finish){

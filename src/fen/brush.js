@@ -23,6 +23,20 @@ const balls = [0,1].map(level=>{
 });
 const sun=V(.47,.56,-.68).normalize();
 const ax=V(1,0,0),az=V(0,0,1);
+// WebGPU caches a draw record on the shared material for each mesh.
+// Keep those identities bounded when exchanging river reaches. Only the
+// vertex buffers belong to a particular stretch of bank or bed.
+const spare=new WeakMap();
+export function recycle(mesh){
+  mesh.geometry.dispose();
+  // A culled mesh can keep its previous draw record until it next appears.
+  // Release the CPU copies too. These generated buffers are never shared.
+  for(const attribute of Object.values(mesh.geometry.attributes))attribute.array=null;
+  const key=mesh.material;
+  if(!spare.has(key))spare.set(key,[]);
+  spare.get(key).push(mesh);
+}
+
 export class Brush {
   points=[];
   paint=[];
@@ -82,6 +96,14 @@ export class Brush {
     const geo=new BufferGeometry();
     geo.setAttribute('position',new Float32BufferAttribute(this.points,3));
     geo.setAttribute('pigment',new Uint8BufferAttribute(this.paint,4,true));
-    return new Mesh(geo,material);
+    const mesh=spare.get(material)?.pop();
+    if(!mesh)return new Mesh(geo,material);
+    mesh.geometry=geo;
+    mesh.position.set(0,0,0);
+    mesh.rotation.set(0,0,0,'XYZ');
+    mesh.visible=true;
+    mesh.layers.set(0);
+    mesh.userData={};
+    return mesh;
   }
 }

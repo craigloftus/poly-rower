@@ -1,4 +1,4 @@
-import { paper, illustration } from './pigment.js';
+import { weatherMap } from './weather.js';
 import { makeBed } from './bed.js';
 import * as T from 'three/webgpu';
 import { wgslFn, uniform, attribute, vec2, vec3, vec4, modelWorldMatrix, smoothstep, texture, screenUV, positionLocal, positionWorld, cameraPosition } from 'three/tsl';
@@ -108,35 +108,37 @@ fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,w:f32,t:f32,day:f32,boat:vec3f
 // Bake a sheared top-down height field. Looking up the tallest occluder
 // on a sun ray costs one filtered sample in either the mirror or camera pass.
 function canopy(scene) {
-  const map=new T.RenderTarget(4096,1024,{type:T.HalfFloatType,format:T.RedFormat});
+  const top=new T.OrthographicCamera(-214,214,53.5,-53.5,.1,280);
+  const origin=uniform(0);
+  const map=new T.RenderTarget(2048,1024,{type:T.HalfFloatType,format:T.RedFormat});
   const cast=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
-  const footprint=p=>p.xz.add(vec2(.77,-.74).mul(p.y)).sub(vec2(180,0)).div(vec2(214,53.5));
+  const footprint=p=>p.xz.add(vec2(.77,-.74).mul(p.y)).sub(vec2(origin,0)).div(vec2(112,56));
   const world=modelWorldMatrix.mul(vec4(positionLocal,1));
   cast.vertexNode=vec4(footprint(world).mul(vec2(1,-1)),world.y.negate().add(128).div(144),1);
   cast.colorNode=vec3(positionWorld.y.max(0));
   const uv=footprint(positionWorld).mul(.5).add(.5);
   const height=texture(map.texture,uv).r;
-  const shade=smoothstep(.38,1.23,height.sub(positionWorld.y));
+  const extent=footprint(positionWorld).abs();
+  const shade=smoothstep(.38,1.23,height.sub(positionWorld.y)).mul(smoothstep(.78,1,extent.x.max(extent.y)).oneMinus());
   return {
     shade,
-    bake(renderer) {
-      const top=new T.OrthographicCamera(-214,214,53.5,-53.5,.1,280);
-      top.position.set(180,130,0);
+    bake(renderer,x) {
+      origin.value=x;
+      top.position.set(x,130,0);
       top.up.set(0,0,-1);
-      top.lookAt(180,0,0);
+      top.lookAt(x,0,0);
       scene.overrideMaterial=cast;
       renderer.setRenderTarget(map);
       renderer.render(scene,top);
       renderer.setRenderTarget(null);
       scene.overrideMaterial=null;
-      cast.dispose();
     },
   };
 }
 
 export function makeLight(scene) {
   const time=uniform(0), mist=uniform(1),day=uniform(0),boat=uniform(new T.Vector3()),speed=uniform(0);
-  const map=paper(), art=illustration(map);
+  const map=weatherMap();
   const canopyMap=canopy(scene);
   const bed=makeBed(time,canopyMap.shade,speed);
   const paint = new T.MeshBasicNodeMaterial({side:T.DoubleSide});
@@ -169,14 +171,15 @@ export function makeLight(scene) {
   const fill=new T.HemisphereLight(0xfff4f5,0xffd8ca,2.28);
   scene.add(key,fill);
   return {
-    paint, time, mist, day, boat, speed, target, bed, art,
-    bake(renderer){
+    paint, time, mist, day, boat, speed, target, bed,
+    bake(renderer,x){
       dome.visible=surface.visible=false;
-      canopyMap.bake(renderer);
+      canopyMap.bake(renderer,x);
       dome.visible=surface.visible=true;
     },
-    render(renderer,camera) {
+    render(renderer,camera,output) {
       dome.position.copy(camera.position);
+      surface.position.x=camera.position.x;
       mirror.copy(camera);
       mirror.position.y*=-1;
       mirror.quaternion.x*=-1;
@@ -186,10 +189,8 @@ export function makeLight(scene) {
       renderer.setRenderTarget(target);
       renderer.render(scene,mirror);
       surface.visible=true;
-      renderer.setRenderTarget(art.target);
+      renderer.setRenderTarget(output);
       renderer.render(scene,camera);
-      renderer.setRenderTarget(null);
-      art.sheet.render(renderer);
     },
   };
 }
