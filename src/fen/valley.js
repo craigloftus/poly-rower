@@ -1,34 +1,10 @@
+import { wood, copses, crown, birches } from './wood.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Brush, dice, mix, offset, radial, V, along, tau } from './brush.js';
 import { bank, islandStart, islandEnd, islandBank } from './river.js';
 
 const willowUrl=import.meta.env.BASE_URL+'fen/willow.glb';
 const {sin,cos}=Math;
-
-function tree(b,r,p,h,near){
-  const top=offset(p,r(-.16,.16)*h,h*.77,0);
-  b.rod(p,top,h*.049,h*.018,0x584452,5);
-  const base=mix(0x18424b,0x447454,r());
-  for(let i=0;i<(near?8:4);i++){
-    const a=i*2.4, reach=r(.15,.35);
-    const branch=radial(top,a,h*reach,(.27-reach)*h*1.43);
-    const elbow=along(along(p,top,.44),branch,.59);
-    elbow.y-=h*.078;
-    b.rod(along(p,top,.34),elbow,h*.026,.015*h,0x493c46,4);
-    b.rod(elbow,branch,h*.016,h*.005,0x50444a,4);
-    const hue=mix(base,0x8e9f41,Math.max(0,-sin(a)*.39+r(-.15,.26)));
-    const radius=h*r(.19,.296);
-    b.oval(branch,radius,radius*.89,radius,hue,0,.22,0xffdd69,.48);
-    if(near){
-      for(let j=0;j<6;j++){
-        const theta=j*2.4;
-        const leaf=radial(branch,theta,radius*.81,r(-.26,.63)*radius);
-        const lit=theta>3&&theta<6?0xd2bb45:hue;
-        b.oval(leaf,.46*radius,.5*radius,.47*radius,mix(hue,lit,r(.21,.65)),0,.48,0xffdf5c,.41);
-      }
-    }
-  }
-}
 
 function grass(b,r,p,h,col,flower=false){
   const theta=r(0,tau);
@@ -140,17 +116,17 @@ function shelf(b,r,start,end,edge,s,island=false){
 
 function ridge(b,r,dist,base,colour){
   let last;
-  for(let i=0;i<=180;i++){
-    const a=i*tau/180;
+  for(let i=0;i<=256;i++){
+    const a=i*tau/256;
     const d=dist*(1+.054*cos(a*11));
-    const y=base*(.89+.28*cos(a*5-2)+.16*sin(a*14)+r(-.052,.052));
+    const y=base*(.89+.28*cos(a*5-2)+.16*sin(a*14)+r(-.022,.022));
     const point=V(140+cos(a)*d,y,d*sin(a));
     const foot=V(point.x,-1,point.z);
     if(last)b.quad(last.foot,last.point,point,foot,colour);
     last={foot,point};
     for(let j=0;j<4;j++){
       const q=offset(point,r(-9,9),r(-1,2),r(-9,9));
-      b.oval(q,8,r(3,9),8,colour);
+      b.oval(q,7,r(1.1,3.7),7,colour);
     }
   }
 }
@@ -178,56 +154,17 @@ export async function landscape(scene,material){
     const y=31*Math.sqrt(Math.max(0,1-((x-208)/88)**2-((z+87)/48)**2))-6;
     if(y>0)far.oval(V(x,y,z),5,r(2,5),5,0x345951);
   }
-  // Distant woodland in descending rows down the right shoulder of the valley.
-  for(let i=0;i<260;i++){
-    const x=r(72,264),z=r(48,112);
-    const y=(z-43)*.49+5+3*sin(x*.072);
-    far.oval(V(x,y-10,z),10,12,9,0x325956);
-    for(let j=0;j<3;j++)far.oval(V(x+r(-6,6),y,z+r(-4,4)),4,r(2,6),4,0x365f50);
-  }
+  copses(far);
   scene.add(far.mesh(material));
   for(let start=-24;start<456;start+=30){
-    const b=new Brush(), edge=new Brush();
-    for(const s of [-1,1]){
-      shelf(edge,r,start,start+30,x=>bank(x,s),s);
-      for(let j=0;j<16;j++){
-        const x=start+r(0,30);
-        const d=r(8,54);
-        const p=V(x,.02*d,bank(x,s)+s*d);
-        if(x<42 && d<20)continue;
-        const h=r(5,11)*(x<120&&s<0?.67:1);
-        tree(b,r,p,h,false);
-        if(d>24)b.oval(offset(p,0,1.3,0),7,h*.52,7,0x25514e);
-        for(let i=0;i<6;i++) {
-          const q=offset(p,r(-4,4),.95,r(-4,4));
-          b.oval(q,r(1.4,2.7),r(1.3,3.7),2.5,mix(0x1c4746,0x66803e,r()),0,.09,0xd4c752,.36);
-        }
-      }
-      if(start>72){
-        for(let j=0;j<5;j++){
-          const x=start+r(0,30);
-          if(Math.abs(x-290)<5)continue;
-          const p=V(x,1.03,bank(x,s)+s*r(5,12));
-          const h=1.31+Math.cos(x*.117);
-          for(let k=0;k<6;k++){
-            const q=radial(p,k*2.4,r(.86,2.71),r(-.39,.52));
-            b.oval(q,1.86,r(.8,1.31)*h,1.45,mix(0x22584c,0x849e3c,r()),0,.2,0xffcd4e,.39);
-          }
-        }
-      }
-      for(let j=0;j<4;j++){
-        const x=start+r(0,30);
-        if(x<26 || (s>0 && x<62) || Math.abs(x-290)<4)continue;
-        const p=V(x,.34,bank(x,s)+s*r(1.8,6.5));
-        if(sin(x*.092+s)<-.25)tree(b,r,p,r(4,8)*(x<120&&s<0?.68:1),true);
-        else b.oval(p,2,r(.8,2.3),1.8,0x548443,1,.35,0xe8d747,.62);
-      }
-    }
-    scene.add(b.mesh(material));
+    wood(scene,material,start);
+    const edge=new Brush();
+    for(const s of [-1,1])shelf(edge,r,start,start+30,x=>bank(x,s),s);
     const bankMesh=edge.mesh(material);
     bankMesh.userData.edge=start;
     scene.add(bankMesh);
   }
+  birches(scene,material);
   const island=new Brush();
   for(let i=0;i<740;i++){
     const x=r(16.8,23),z=2.65+.21*(x-16);
@@ -248,6 +185,9 @@ export async function landscape(scene,material){
     willow(V(x,.45,bank(x,s)+s*2.4),k,s<0?Math.PI:0);
   }
   const oak=new Brush();
+  const leaves=dice(721);
+  for(let j=0;j<14;j++)crown(oak,leaves,V(leaves(-.8,.2),leaves(4.66,4.9),leaves(-4.8,.16)),.62,.58,mix(0x355536,0x839933,leaves()),true);
+
   oak.path([V(-1.7,-.25,-4.71),V(-1.33,1.9,-4.49),V(-.76,3.2,-3.73),V(-.13,4.76,-2.42),V(.4,5.1,.22)],[.52,.35,.31,.17,.08],0x47383c,9);
   oak.path([V(-1.3,1.55,-4.54),V(-.5,3.33,-4.72),V(.25,4.72,-4.85)],[.37,.26,.08],0x554143);
   // Slender shoots and backlit leaves underneath the canopy.
@@ -261,11 +201,11 @@ export async function landscape(scene,material){
       oak.oval(leaf,.098,.134,.093,mix(0x385832,0xbcbf49,r()),0,.68);
     }
   }
-  for(let i=0;i<53;i++){
-    const p=V(r(-1,1.1),r(4.37,5.3),r(-5,.3));
+  for(let i=0;i<19;i++){
+    const p=V(r(-1,1.1),r(4.72,5.3),r(-5,.3));
     oak.oval(p,.72,.48,.72,mix(0x344726,0x899f33,r()),0,.48);
     for(let j=0;j<8;j++){
-      const q=radial(p,j*2.4,.36,r(-.49,.01));
+      const q=radial(p,j*2.4,.36,r(-.39,.01));
       oak.oval(q,.129,.19,.125,mix(0x335439,0xa8a030,r()),0,.87);
     }
   }

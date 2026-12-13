@@ -47,3 +47,8 @@ section { bottom:max(var(--edge),env(safe-area-inset-bottom)); white-space:nowra
 #tip { margin-top:8px; font-size:13px; text-shadow:0 1px 4px #0d3436,0 0 12px #0d3436 }
 @media(max-height:500px) { #tip{display:none} #play{ min-height:44px; font-size:15px } }
 select { width:100%; min-height:40px; margin-top:10px; padding:0 10px; border:1px solid #ffffff4a; border-radius:9px; background:#26494c; color:inherit; font:inherit }
+@media (max-height: 560px) {
+  aside { max-height:calc(100dvh - 2 * var(--edge) - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 28px); width:min(250px,35vw); padding-top:0 }
+  header { position:sticky; top:0; z-index:1; background:#0c3237; font-size:18px }
+  body:has(aside:not([hidden])) section { left:var(--edge); transform:none }
+}

@@ -10,7 +10,7 @@ import { centre,heading,riverX } from './river.js';
 import { controls } from './controls.js';
 
 const params=new URLSearchParams(location.search);
-const renderer=new T.WebGPURenderer({antialias:true,alpha:false});
+const renderer=new T.WebGPURenderer({alpha:false});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.08,1000);
 const light=makeLight(scene);
 const shell=new T.Group();
@@ -37,6 +37,8 @@ async function main(){
     const ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(1600000/(w*h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
+    light.art.target.setSize(canvas.width,canvas.height);
+    light.bed.target.setSize(Math.floor(canvas.width*.68),Math.floor(canvas.height*.68));
     light.target.setSize(Math.floor(canvas.width*.51),Math.floor(canvas.height*.51));
   }
   resize();
@@ -51,13 +53,22 @@ async function main(){
     const x=riverX(ui.distance),a=heading(x),z=centre(x);
     shell.position.set(x,.011*Math.sin(light.time.value*2.1),z);
     shell.rotation.y=-a;
-    const view=a+ui.angle;
-    camera.position.set(x-8*Math.cos(view),ui.height,z-8*Math.sin(view));
-    camera.lookAt(x,1.18,z);
+    const view=ui.angle;
+    if(ui.focus==='hide'){
+      camera.position.set(36-14*Math.cos(view),ui.height,20-14*Math.sin(view));
+      camera.lookAt(36,2.98,20);
+    }else if(ui.focus==='pool'){
+      camera.position.set(x-2*Math.cos(view),ui.height,z-2*Math.sin(view));
+      camera.lookAt(x+2.25,0,centre(x+2.25));
+    }else{
+      camera.position.set(x-8*Math.cos(a+view),ui.height,z-8*Math.sin(a+view));
+      camera.lookAt(x,1.18,z);
+    }
     light.time.value+=dt;
     light.boat.value.set(shell.visible?x:-500,a,z);
     animate(light.time.value,x,shell,boat);
     for(const obj of scene.children){
+      if(obj.userData.wood!=null)obj.visible=Math.abs(x-obj.userData.wood-15)<146;
       if(obj.userData.edge!=null)obj.visible=Math.abs(x-obj.userData.edge-15)<119;
     }
     light.render(renderer,camera);

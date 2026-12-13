@@ -24,11 +24,19 @@
   <aside id="panel" hidden>
     <header>The Listening Fen<button id="close" aria-label="Close inspector">×</button></header>
     <output id="stats">WebGPU</output>
+    <select id="style" aria-label="Painting style">
+      <option value="gouache">Gouache</option>
+      <option value="wash">Watercolour</option>
+      <option value="print">Woodcut</option>
+    </select>
     <select id="view" aria-label="Jump to a viewpoint">
       <option disabled selected>Jump to a viewpoint…</option>
       <option value="0,1.75,0">Kingfisher perch</option>
       <option value="14,1.78,51">Willow island</option>
       <option value="22,1.53,1">Listening array</option>
+      <option data-focus="hide" value="31,3.2,49">Field station</option>
+      <option data-focus="pool" value="5,3.6,0">Trout pool</option>
+      <option value="54,5,0">Chalk shallows</option>
       <option value="150,2.1,0">Hydrophones</option>
       <option value="286,1.52,0">Fen crossing</option>
     </select>

@@ -31,3 +31,22 @@ test('Both outstretched blades clear the main banks and the island', () => {
     }
   }
 });
+
+test('Fen has shallow margins and a continuous sculling channel over riffles and pools', async () => {
+  const { depth } = await import('../src/fen/bed.js');
+  let shallow = Infinity, deep = 0;
+  for (let i = 0; i <= finish * 8; i++) {
+    const x = riverX(i / 8);
+    const mid = depth(x, centre(x));
+    shallow = Math.min(shallow, mid);
+    deep = Math.max(deep, mid);
+    assert.ok(mid > .35 && mid < 1.75, 'clear channel at ' + x);
+    for (const side of [-1, 1]) {
+      assert.ok(depth(x, bank(x, side)) < .2);
+    }
+    if (x >= islandStart + 3 && x <= islandEnd - 3) {
+      assert.ok(depth(x, islandBank(x, -1)) < .2);
+    }
+  }
+  assert.ok(shallow < .55 && deep > 1.25);
+});
