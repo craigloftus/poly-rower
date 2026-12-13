@@ -49,22 +49,13 @@ export function eyot(x,side){
   return centre(x)+s*(12.3+2.7*broad(x)+.72*Math.sin(.14*x))+side*4.6*fringe(x,a,b,8);
 }
 
-// These are sightlines from the water, independent of the terrain plan.
-// Each one can have an entirely empty foreground.
 export const views=[
   ['roots','Under the oak',0,1.75,0],
   ['willow','Willow island',12,2.2,48],
-  ['lane','The lost drove',712,2.2,12],
-  ['grazing','The common',772,1.43,37],
+  ['meadow','Water meadow',712,2.2,12],
   ['cliff','The cut bank',1498,1.85,-9],
-  ['crossing','The winter crossing',1807,1.92,8],
-  ['street','Above the flood line',1871,1.22,49],
-  ['backs','The allotments',1906,1.14,79],
   ['osiers','The withy beds',2540,2.04,13],
-  ['cut','The reed harvest',2870,1.48,-21],
-  ['breach','The opened bank',3438,2.28,-23],
-  ['sky','Wind survey',3778,1.21,37],
-  ['roost','The reed roost',4762,1.11,-7],
+  ['reeds','Reed beds',4762,1.75,0],
 ];
 export function bank(x,s){
   const spread=8.4+1.45*Math.sin(x*.177+s)+1.1*Math.sin(x*.31)+.34*Math.sin(x*.78+s);

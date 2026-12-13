@@ -64,42 +64,24 @@ test('Every island leaves a deep main fairway and an open backwater', async () =
   }
 });
 
-test('All views lie on the course and the winter crossing clears both blades', async () => {
-  const { track, at } = await import('../src/fen/land.js');
+test('All landscape views lie on the course', () => {
   assert.equal(finish,5000);
   assert.equal(new Set(views.map(([id])=>id)).size,views.length);
   for(const [id,,x] of views)assert.ok(metres(x)>=0 && metres(x)<finish,id);
-  for(const z of [7,31]){
-    const pier=track(z);
-    for(let x=pier-6;x<pier+6;x+=.25){
-      assert.ok(Math.hypot(x-pier,z-centre(x))>G.pinZ+G.outboard+3);
-    }
-  }
-  // The front court should sit on the dry bench, with no buried doorsteps.
-  for(let x=1889;x<1979;x+=1){
-    assert.ok(at(x,54,1)>7.5 && at(x,54,1)<8.51);
-  }
 });
 
-test('A complete row streams finite geometry and releases the previous reaches', async () => {
-  const { Group,MeshBasicMaterial }=await import('three/webgpu');
-  const { valleyLife }=await import('../src/fen/valley-life.js');
-  const scene=new Group(), material=new MeshBasicMaterial();
-  const update=valleyLife(scene,material);
-  const checked=new WeakSet();
-  for(let lap=0;lap<2;lap++)for(let m=0;m<=finish;m+=35){
-    update(riverX(m),lap*2100+m/3);
-    assert.ok(scene.children.length<=3);
-    for(const group of scene.children)for(const mesh of group.children){
-      assert.ok(mesh.position.toArray().every(Number.isFinite));
-      const geo=mesh.geometry;
-      if(checked.has(geo))continue;
-      checked.add(geo);
-      const pos=geo.attributes.position;
-      assert.ok(pos.count>0 && pos.array.every(Number.isFinite));
-      assert.equal(pos.count,geo.attributes.pigment.count);
+test('Floodplain plants and banks have finite geometry across the course', async () => {
+  const { Brush }=await import('../src/fen/brush.js');
+  const { floodplain }=await import('../src/fen/floodplain.js');
+  let vertices=0;
+  for(let start=-24;start<=riverX(finish)+150;start+=30){
+    for(const side of [-1,1]){
+      const b=new Brush();
+      floodplain(b,start,side);
+      assert.ok(b.points.every(Number.isFinite),'bank at '+start);
+      assert.equal(b.points.length/3,b.paint.length/4);
+      vertices+=b.points.length/3;
     }
   }
-  assert.equal(scene.children.length,0);
-  material.dispose();
+  assert.ok(vertices>0);
 });

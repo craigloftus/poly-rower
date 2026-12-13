@@ -1,4 +1,3 @@
-import { valleyLife } from './valley-life.js';
 import * as T from 'three/webgpu';
 import { Boat } from '../boat.js';
 import { Rower } from '../rower.js';
@@ -6,14 +5,13 @@ import { fitRowingPose } from '../rowing-fit.js';
 import { landscape } from './valley.js';
 import { illustration } from './pigment.js';
 import { makeLight } from './light.js';
-import { wildlife } from './wildlife.js';
+import { bladeRipples } from './ripples.js';
 import { centre,heading,riverX } from './river.js';
 import { controls } from './controls.js';
 
 const params=new URLSearchParams(location.search);
 const renderer=new T.WebGPURenderer({alpha:false});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.08,1000);
-camera.layers.enable(1);
 const light=makeLight(scene);
 const art=illustration();
 const shell=new T.Group();
@@ -24,10 +22,9 @@ async function main(){
   await renderer.init();
   if(!renderer.backend.isWebGPUBackend)throw Error('This experiment needs a browser with WebGPU enabled.');
   const [updateValley]=await Promise.all([landscape(scene,light.paint),rower.select('june')]);
-  const updatePeople=valleyLife(scene,light.paint);
-  const animals=new T.Group();
-  scene.add(animals);
-  const animate=wildlife(animals,light.paint);
+  const ripples=new T.Group();
+  scene.add(ripples);
+  const updateRipples=bladeRipples(ripples,shell,boat);
   let shadowCentre;
   const canvas=renderer.domElement;
   document.body.append(canvas);
@@ -69,16 +66,15 @@ async function main(){
     }
     light.time.value+=dt;
     light.boat.value.set(shell.visible?x:-500,a,z);
-    animate(light.time.value,x,shell,boat);
+    updateRipples(light.time.value);
     updateValley(x);
-    updatePeople(x,light.time.value);
     const tile=42*Math.round(x/42);
     if(tile!==shadowCentre){
       const show=shell.visible;
-      shell.visible=animals.visible=false;
+      shell.visible=ripples.visible=false;
       light.bake(renderer,tile);
       shell.visible=show;
-      animals.visible=true;
+      ripples.visible=true;
       shadowCentre=tile;
     }
     light.render(renderer,camera,art.target);

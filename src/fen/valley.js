@@ -4,8 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Brush, recycle, dice, mix, offset, radial, V, along, tau } from './brush.js';
 import { bank, cuts, eyot, meadow, scar, broad, islandStart, islandEnd, islandBank } from './river.js';
 
-import { reedPan } from './floodplain.js';
-import { ground, influence, occupied } from './land.js';
+import { floodplain } from './floodplain.js';
+import { ground, influence, openGround } from './land.js';
 
 const willowUrl=import.meta.env.BASE_URL+'fen/willow.glb';
 const {sin,cos}=Math;
@@ -186,11 +186,11 @@ export async function landscape(scene,material){
     wood(group,material,start);
     for(const s of [-1,1]){
       shelf(edge,random,start,start+30,x=>bank(x,s),s);
-      if(start>4520)reedPan(edge,random,start,s);
+      floodplain(edge,start,s);
       for(let i=0;i<16;i++){
         const x=start+random(0,30);
         if(x<342)continue;
-        if(influence(x,s)>random(.07,.73)||occupied(x,s,10))continue;
+        if(influence(x,s)>random(.07,.73)||openGround(x,s,10))continue;
         const wall=scar(x)*(s<0?1:.42);
         const z=bank(x,s);
         const height=3+wall*16+2.5*sin(.053*x+s);
@@ -204,7 +204,7 @@ export async function landscape(scene,material){
         }
       }
       const mid=start+15;
-      if(mid>420 && !occupied(mid,s,6) && !occupied(start,s,6) && influence(mid,s)<.39){
+      if(mid>420 && !openGround(mid,s,6) && !openGround(start,s,6) && influence(mid,s)<.39){
         if(random()<.29)birches(group,material,[[mid,s]]);
         if(random()<.52-meadow(mid)*.32)willow(group,V(mid,.42,bank(mid,s)+s*2.6),random(.84,1.39),s<0?Math.PI:0);
       }
@@ -214,7 +214,7 @@ export async function landscape(scene,material){
       if(b<=a)continue;
       for(const s of [-1,1])shelf(edge,random,a,b,x=>eyot(x,-s),s,[lo,hi]);
       const mid=(a+b)*.5;
-      if(mid>lo+8 && mid<hi-8 && lo!==3450){
+      if(mid>lo+8 && mid<hi-8){
         const z=(eyot(mid,1)+eyot(mid,-1))*.5;
         if(random()<.47 && (lo<2500||lo>3000))willow(group,V(mid,.74,z),random(.65,1.1),random(0,tau));
         for(let i=0;i<7;i++)crown(edge,random,V(mid+random(-3,3),.81,z+random(-1,1)),1.5,random(.51,1.66),0x638343,false);

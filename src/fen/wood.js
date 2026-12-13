@@ -1,7 +1,7 @@
 import { Brush,dice,mix,offset,radial,along,tau,V } from './brush.js';
 import { bank, meadow, broad } from './river.js';
 
-import { ground, occupied } from './land.js';
+import { ground, openGround } from './land.js';
 
 // Unequal scallops around a shaded centre. The edge facing the morning light
 // catches yellow leaf tips, while the low branches stay a dark blue-green.
@@ -71,7 +71,7 @@ export function wood(scene,material,start){
     for(let j=0;j<15;j++){
       const x=start+r(0,30),d=r(9,51);
       if((x<42&&d<21)||Math.abs(x-290)<4)continue;
-      if(x>360&&(occupied(x,s,d) || (d<26&&r()<meadow(x)*.87+broad(x)*.45)))continue;
+      if(x>360&&(openGround(x,s,d) || (d<26&&r()<meadow(x)*.87+broad(x)*.45)))continue;
       const h=r(6,13)*(x<119&&s<0?.58:1),p=at(x,d,ground(x,s,d)-.46);
       alder(b,r,p,h,false);
       for(let i=0;i<4;i++){
@@ -81,7 +81,7 @@ export function wood(scene,material,start){
     }
     for(let j=0;j<8;j++){
       const x=start+r(0,30);
-      if(occupied(x,s,3) || (x>360&&r()<meadow(x)*.81) || x<22 || (s>0&&x<50) || Math.abs(x-290)<5)continue;
+      if(openGround(x,s,3) || (x>360&&r()<meadow(x)*.81) || x<22 || (s>0&&x<50) || Math.abs(x-290)<5)continue;
       const grove=Math.sin(x*.091+s)+.6*Math.sin(x*.28);
       const p=at(x,r(1.86,6),.43);
       if(grove<-.36 && j%3===0){
