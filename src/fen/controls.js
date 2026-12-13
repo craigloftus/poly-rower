@@ -46,7 +46,7 @@ export function controls(canvas,params,light,shell,art){
     el('reach').value=distance;
   }
   function toggle(){
-    follow();
+    if(focus!=='wake')follow();
     if(distance>=finish){
       seek(0);
       if(monitor.connected)return;
@@ -87,6 +87,10 @@ export function controls(canvas,params,light,shell,art){
     seek(metres);
     const option=e.target.selectedOptions[0];
     focus=option.dataset.focus||option.dataset.site||'';
+    if(focus==='wake'){
+      showBoat(true);
+      auto=!monitor.connected;
+    }
     share(focus,metres);
     study=studies.find(([id])=>id===focus);
     if(focus==='pool'||study){
@@ -164,7 +168,7 @@ export function controls(canvas,params,light,shell,art){
     preset.value=stop.value;
     preset.dispatchEvent(new Event('change'));
   }
-  auto=focus!=='pool'&&params.has('auto');
+  if(focus!=='pool'&&params.has('auto'))auto=true;
   inspect(params.has('inspect'));
   document.querySelector('main').hidden=params.has('clean');
   return {
@@ -177,6 +181,9 @@ export function controls(canvas,params,light,shell,art){
         const scale=Math.max(1,width/span);
         camera.position.set(p.x-range*Math.cos(angle)*scale,p.y+(height-p.y)*scale,p.z-range*Math.sin(angle)*scale);
         camera.lookAt(p);
+      }else if(focus==='wake'){
+        camera.position.set(x-11*Math.cos(heading+angle),height,z-11*Math.sin(heading+angle));
+        camera.lookAt(x-1.48,.28,centre(x-1.48));
       }else if(focus==='pool'){
         camera.position.set(x-2*Math.cos(angle),height,z-2*Math.sin(angle));
         camera.lookAt(x+2.25,0,centre(x+2.25));
@@ -189,7 +196,7 @@ export function controls(canvas,params,light,shell,art){
     get angle(){return el('orbit').valueAsNumber*Math.PI/180;},
     get height(){return el('height').valueAsNumber;},
     update(dt,now){
-      if(auto&&focus&&distance>origin+1)follow();
+      if(auto&&focus&&focus!=='wake'&&distance>origin+1)follow();
       light.day.value=el('day').valueAsNumber;
       light.mist.value=el('mist').valueAsNumber;
       if(!paused&&distance<finish){

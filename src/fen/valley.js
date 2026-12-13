@@ -3,6 +3,7 @@ import { wood, copses, crown, birches } from './wood.js';
 import { dam, sill } from './dam.js';
 import { oldOak } from './oak.js';
 import { willow as growWillow } from './willow.js';
+import { barWidth, beach, outcrops } from './shore.js';
 import { reedbed } from './reeds.js';
 import { standing, nearbyLog, fallen } from './deadwood.js';
 import { Brush, recycle, dice, mix, offset, radial, V, tau } from './brush.js';
@@ -78,13 +79,14 @@ function shelf(terrain,b,r,start,end,edge,s,island=false){
   const pads=dice(55+start*12+s);
   const steps=Math.ceil((end-start)*1.35);
   const p=(x,d,h)=>V(x,h,edge(x)+s*d);
-  let last;
+  let last,priorWidth=0;
   for(let i=0;i<=steps;i++){
     const x=start+i*(end-start)/steps;
     const m=Array.isArray(island)?(eyot(x,1)-eyot(x,-1))/9.2:
       island?Math.min(1,(x-start)*.32,(end-x)*.32):1;
     const height=m*(.61+.13*sin(x*.94)+.18*sin(.37*x));
-    const row=[p(x,0,-.05),p(x,.62*m,.21*m),p(x,2.4*m,height),p(x,island?4.6*m:7,.91*m)];
+    const width=island?0:barWidth(x,s);
+    const row=[p(x,-width,-.05),p(x,.62*m,.21*m),p(x,2.4*m,height),p(x,island?4.6*m:7,.91*m)];
     if(!island){
       for(const d of [10,14,18,23,27,32,38,44,50,56,62,68,77,88,105,130]){
         row.push(p(x,d,ground(x,s,d)));
@@ -97,18 +99,19 @@ function shelf(terrain,b,r,start,end,edge,s,island=false){
         const pasture=mix(0x547241,0x9da640,.48+.39*cos(x*.034+j*.29));
         const base=j<4?cols[j-1]:mix(j<9?cols[3]:cols[4],pasture,influence(x,s));
         const colour=mix(base,0xffd565,j<5?r(0,.14):.072+.043*sin(i*.39+j));
-        terrain.quad(last[j-1],last[j],row[j],row[j-1],colour);
+        if(j===1&&(width||priorWidth))beach(terrain,b,last,row,s);
+        else terrain.quad(last[j-1],last[j],row[j],row[j-1],colour);
       }
     }
-    last=row;
+    last=row;priorWidth=width;
     if(m<.32)continue;
     if(sin(x*.65+s)>.13 || x<0){
       const rad=r(.17,.67);
-      b.oval(p(x,.14,.012),rad*1.51,rad*.51,rad, mix(0x555460,0xb8907a,r()),0,0,0xffcc91,.64);
+      if(width<.14)b.oval(p(x,.14,.012),rad*1.51,rad*.51,rad, mix(0x555460,0xb8907a,r()),0,0,0xffcc91,.64);
     }
     // Pads collect in the slack water on the inside of a bend.
     const bend=bank(x-3,s)+bank(x+3,s)-2*bank(x,s);
-    if(!island && x>47 && s*bend>-.23 && cos(x*.107+s)>.48 && sin(x*.76)>-.58){
+    if(!island && width<.13 && x>47 && s*bend>-.23 && cos(x*.107+s)>.48 && sin(x*.76)>-.58){
       for(let j=0;j<7;j++){
         const pad=p(x+pads(-.38,.38),-pads(.48,1.86),pads(.012,.024));
         lilies(b,pads,pad);
@@ -130,9 +133,9 @@ function shelf(terrain,b,r,start,end,edge,s,island=false){
           grass(b,r,p(u,d,ground(u,s,d)-.04),r(.28,.74),0x8aa043,hue);
         }
       }
-      grass(b,r,root,r(.27,reed?.92:.55),col,flower);
+      if(width<.1||d>.68)grass(b,r,root,r(.27,reed?.92:.55),col,flower);
     }
-    if((!island && x>-5 && x<-3) || (x>14 && r()<.018)){
+    if(width<.13&&((!island && x>-5 && x<-3) || (x>14 && r()<.018))){
       for(let j=0;j<6;j++)iris(b,r,p(x+r(-.4,.4),r(.1,.5),.06),r(.46,.96),j<4);
     }
   }
@@ -249,6 +252,7 @@ export function landscape(scene,material){
       }
     }
     if(start<=sill&&sill<start+30)dam(edge);
+    outcrops(edge,start,30,false);
     standing(edge,start);
     if(log&&log.x>=start&&log.x<start+30)fallen(margin,log);
     const fringe=margin.mesh(material);

@@ -1,3 +1,6 @@
+import { riffles } from './shore.js';
+import { centre } from './river.js';
+import { wakeField, patchSize } from './ripples.js';
 import { weatherMap } from './weather.js';
 import { pond, spills, sill } from './dam.js';
 import { makeBed } from './bed.js';
@@ -64,33 +67,62 @@ fn sky(v:vec3f,day:f32,cloud:f32,lit:f32,fibre:f32)->vec3f {
   return skyLight+vec3f(.28,.19,.081)*exp(-d*12.)+sun*.43;
 }`);
 
-// Break the reflected image into long, independent slivers. Wind and the
-// short waves run in different directions so the surface never scrolls as a unit.
+// Follow the surveyed centreline through every bend. Interpolate the integer
+// and fractional parts together for sub-centimetre precision on mobile GPUs.
+function channelMap(){
+  const bytes=new Uint8Array(512*4);
+  const map=new T.DataTexture(bytes,512,1);
+  map.minFilter=map.magFilter=T.LinearFilter;
+  const base=uniform(-Infinity);
+  const sample=texture(map,vec2(positionWorld.x.sub(base).add(.5).div(512),.5));
+  const cross=positionWorld.z.sub(sample.r.mul(255).add(sample.g).sub(64));
+  const gap=cross.sub(sample.b.mul(255).sub(128).mul(.25)).abs();
+  const riffle=sample.a.mul(smoothstep(.34,1.35,gap).oneMinus());
+  return {cross,riffle,update(x){
+    const first=Math.round(x/64)*64-256;
+    if(first===base.value)return;
+    base.value=first;
+    bytes.fill(0);
+    for(let i=0;i<512;i++){
+      const z=centre(first+i)+64;
+      bytes[i*4]=Math.floor(z);
+      bytes[i*4+1]=Math.round((z%1)*255);
+    }
+    riffles(bytes,first);
+    map.needsUpdate=true;
+  }};
+}
+
 const ripples = wgslFn(`
-fn ripple(p:vec3f,t:f32,eye:vec3f)->vec3f {
+fn ripple(p:vec3f,t:f32,eye:vec3f,across:f32,slope:vec2f,flow:vec2f,rough:f32)->vec4f {
   let d = distance(eye,p);
-  let x = p.x*.285+.041*cos(p.z*1.46+p.x);
-  let z = p.z*.5;
-  let a = sin(x*5.7+z*1.8-t*1.7)+sin(x*10.-z*1.2+t*1.4)*.66;
-  let b = sin(x*20.+z*2.4+a*1.8-t*1.2)+sin(x*33.-z*3.+t*2.6)*.45;
-  let c = sin(x*87.+z*5.+b*1.5+t*2.2);
-  let detail = 1.-smoothstep(12.,44.,d);
-  let v = a*.38+b*.42*detail+c*.16*detail;
-  let w = mix(v,round(v*1.7)/1.7,.97);
-  return vec3f(.003*b*detail,.009*w,w);
+  let detail = 1.-smoothstep(12.,47.,d);
+  let x = p.x-t*.36;
+  let z = across+.21*sin(x*.87+across*.65)+.08*sin(x*1.54-across*.53+t*.26);
+  // Stretched noise follows the stream. Short wind ripples still cross it.
+  let gust = smoothstep(.29,.76,flow.x);
+  let a = (flow.y-.5)*3.4;
+  let b = sin(z*9.2+x*1.2+a*1.4-t*.46)+sin(z*15.-x*1.45+t*.49+flow.x*8.)*.45;
+  let c = sin(x*6.6+p.z*3.2+b*.62+t*.68)+.48*sin(x*10.-p.z*5.+a);
+  let broken = sin(p.x*21.+across*9.+b*2.-t*4.);
+  let v = a*.52+(b*.22+c*(.11+.24*gust)+rough*(broken*1.31+c*.73))*detail;
+  let w = mix(v,round(v*2.6)/2.6,.62);
+  let bend = slope*vec2f(.026,.039);
+  return vec4f(vec2f(.0035*b*detail,.008*w)+bend,w,a+.45*b+.67*c);
 }`);
 const river = wgslFn(`
-fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,w:f32,t:f32,day:f32,boat:vec3f,speed:f32,mist:f32,drift:f32)->vec3f {
+fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,waves:vec4f,wake:vec3f,bank:f32,t:f32,day:f32,boat:vec3f,mist:f32,drift:f32)->vec3f {
   let r = p-eye;
   let d = length(r);
   let v = normalize(r);
   let along = dot(p.xz-boat.xz,vec2f(cos(boat.y),sin(boat.y)));
   let across = abs(dot(p.xz-boat.xz,vec2f(-sin(boat.y),cos(boat.y))));
-  let current = .5+.5*sin(p.z*1.3+p.x*.87-t*.44);
+  let w = waves.z;
+  let current = .5+.5*sin(bank*1.3+p.x*.38-t*.14);
   let deep = mix(vec3f(.07,.35,.39),vec3f(.12,.55,.54),current*.56+smoothstep(2.,26.,d)*.4);
   let fresnel = .15+.7*pow(1.-abs(v.y),3.7);
-  let wave = sin(p.x*4.3+sin(p.z*1.78+t*.59)+p.z*.74-t*.85);
-  let tint = vec3f(.069,.123,.121)*w*.48+vec3f(.036,.058,.054)*smoothstep(.65,.69,wave+w*.35);
+  let wave = waves.w;
+  let tint = vec3f(.063,.109,.106)*w*.4+vec3f(.026,.049,.046)*smoothstep(1.21,1.45,wave+w*.32);
   let clear = smoothstep(.085,.427,abs(v.y))*(1.-smoothstep(9.,18.,d));
   let base = mix(deep,bed,.75*clear);
   var body = mix(base,mirror,fresnel*.92)+tint*(1.-smoothstep(11.,38.,d));
@@ -98,19 +130,21 @@ fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,w:f32,t:f32,day:f32,boat:vec3f
   let pool = mix(vec3f(.145,.322,.249),base,.28*clear)+tint*.29;
   body = mix(body,mix(pool,mirror,.36+.47*fresnel),slack);
   let alignment = max(0.,dot(normalize(v.xz),normalize(vec2f(1.,-.26))));
-  let shine = pow(alignment,156.)*smoothstep(.29,.85,w+.24*wave)*smoothstep(3.,10.,d)*(1.-smoothstep(21.,58.,d));
+  let shine = pow(alignment,156.)*smoothstep(.55,1.32,w+.22*wave)*smoothstep(3.,10.,d)*(1.-smoothstep(21.,58.,d));
   let lit = mix(body,vec3f(1.,.87,.66),shine*(1.-day*.65)*(1.-slack*.91));
   let shade = (1.-smoothstep(.06,.44,across))*(1.-smoothstep(2.5,4.8,abs(along)));
   let hull = lit*(1.-.48*shade);
-  let glide = smoothstep(.18,3.4,speed);
-  let bow = max(0.,3.21-along);
-  let seam = across-.032-.091*bow-.009*wave;
-  let curl = (1.-smoothstep(.003,.032,abs(seam)))*smoothstep(.0,.6,bow)*(1.-smoothstep(1.5,5.,bow));
-  let delta = across-.14+along*.405+w*.011+wave*.022;
-  let wake = (1.-smoothstep(.001,.023,abs(delta)))*(1.-smoothstep(-2.,0.,along))*smoothstep(-8.,-4.,along);
-  let froth = glide*(.66*curl+.83*wake)*smoothstep(-.9,.11,w+.24*sin(along*7.+t*5.));
+  // Slopes distort both optical passes and turn facets into or away
+  // from the light. Only air entrained in the water leaves pale flecks.
+  let energy = length(wake.xy);
+  let face = dot(wake.xy,vec2f(.86,-.51));
+  let stirred = hull+vec3f(.26,.33,.32)*face+vec3f(.067,.128,.12)*energy;
+  let grain = sin(p.x*32.+p.z*21.+3.2*wave+t*3.)*.28+.44+.18*sin(p.z*36.-p.x*25.+1.1*t);
+  let flecks = wake.z*(.19+.81*smoothstep(.39,.73,grain+face));
+  let crest = smoothstep(.24,.58,face+w*.1)*(.14+.55*grain);
+  let foam = min(.93,crest+flecks);
   let haze = smoothstep(14.,65.,d)*(.18+.29*smoothstep(.2,.79,drift))*mist;
-  return mix(mix(hull,vec3f(1.,.96,.84),froth),vec3f(.91,.82,.83),haze);
+  return mix(mix(stirred,vec3f(.96,1.,.93),foam),vec3f(.91,.82,.83),haze);
 }`);
 
 // Bake a sheared top-down height field. Looking up the tallest occluder
@@ -165,10 +199,16 @@ export function makeLight(scene) {
 
   const target=new T.RenderTarget(640,360,{type:T.UnsignedByteType});
   const water=new T.MeshBasicNodeMaterial();
-  const waves=ripples(positionWorld,time,cameraPosition);
+  const field=wakeField(),channel=channelMap();
+  const patchUV=positionWorld.xz.sub(uniform(field.origin)).div(uniform(patchSize));
+  const disturbance=texture(field.map,patchUV);
+  const slope=disturbance.xy.sub(128/255).mul(disturbance.w);
+  const wake=vec3(slope,disturbance.z.mul(disturbance.w).add(channel.riffle.mul(.62)));
+  const flow=texture(map,vec2(positionWorld.x.sub(time.mul(.36)).mul(.034),channel.cross.mul(.057))).rg;
+  const waves=ripples(positionWorld,time,cameraPosition,channel.cross,slope,flow,channel.riffle);
   const uv=screenUV.flipY().add(waves.xy);
   const reflection=texture(target.texture,uv).rgb.pow(1/2.2);
-  water.colorNode=river(positionWorld,cameraPosition,reflection,bed.sample(waves),waves.z,time,day,boat,speed,mist,drift).mul(vec3(1).sub(vec3(.31,.23,.15).mul(canopyMap.shade))).max(.001).pow(2.2);
+  water.colorNode=river(positionWorld,cameraPosition,reflection,bed.sample(waves),waves,wake,channel.cross,time,day,boat,mist,drift).mul(vec3(1).sub(vec3(.31,.23,.15).mul(canopyMap.shade))).max(.001).pow(2.2);
   const surface=new T.Group();
   const riverPlane=new T.Mesh(new T.PlaneGeometry(920,920),water);
   riverPlane.rotation.x=-Math.PI/2;
@@ -195,7 +235,7 @@ export function makeLight(scene) {
   bounce.position.set(-3,1.2,1.4);
   scene.add(key,key.target,fill,bounce);
   return {
-    paint, time, mist, day, boat, speed, target, bed,
+    paint, time, mist, day, boat, speed, target, bed, field,
     bake(renderer,x){
       dome.visible=surface.visible=false;
       canopyMap.bake(renderer,x);
@@ -209,6 +249,7 @@ export function makeLight(scene) {
       key.position.z-=1.74;
       key.shadow.needsUpdate=true;
       dome.position.copy(camera.position);
+      channel.update(camera.position.x);
       riverPlane.position.x=camera.position.x;
       pool.visible=leaks.visible=Math.abs(camera.position.x-sill)<140;
       mirror.copy(camera);

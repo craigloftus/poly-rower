@@ -1,5 +1,6 @@
 // The Itchen and Frome have long beds of water crowfoot broken by gravel runs.
 // Build the visible shallows in short, deterministic sections as the boat moves.
+import { barWidth, outcrops } from './shore.js';
 import * as T from 'three/webgpu';
 import {wgslFn, attribute, positionLocal, positionWorld, texture, screenUV, materialColor} from 'three/tsl';
 import {Brush, recycle, V, dice, mix, offset, radial, tau} from './brush.js';
@@ -10,7 +11,7 @@ const {sin,cos,abs}=Math;
 const span=5;
 export function depth(x,z){
   const left=bank(x,-1), right=bank(x,1);
-  let margin=Math.min(z-left,right-z);
+  let margin=Math.min(z-left-barWidth(x,-1),right-z-barWidth(x,1));
   if(x>islandStart && x<islandEnd){
     const island=Math.max(islandBank(x,-1)-z,z-islandBank(x,1));
     margin=Math.min(margin,island+Math.max(0,2-Math.min(x-islandStart,islandEnd-x)));
@@ -92,7 +93,7 @@ function section(start,material){
   }
   for(const s of [-1,1])for(let i=0;i<span*.9;i++){
     const x=r(start,start+span), z=bank(x,s)-s*r(.1,1.4);
-    const size=r(.13,.62);
+    const size=r(.13,.62)*(barWidth(x,s)>.1?.32:1);
     const p=V(x,-depth(x,z)-size*.08,z);
     b.oval(p,size,size*.61,size*.89,mix(0x514c49,0xada484,r()),1,0,0xffde99,.57);
   }
@@ -103,12 +104,14 @@ function section(start,material){
     // Leave a gravel run around the trunk, including the plants that
     // would have trailed downstream across it from the previous section.
     if(log&&s===log.s&&Math.abs(x+1-log.x)<3.6&&Math.abs(bank(x,s)-z-2.25*s)<1.21)continue;
+    if(barWidth(x,s)>.05&&s*(bank(x,s)-z)<barWidth(x,s)+1.2)continue;
     const slope=Math.tan(heading(x));
     for(let n=0;n<4;n++){
       const a=x+r(-.37,.37), c=z+r(-.4,.4);
       crowfoot(b,r,V(a,-depth(a,c),c),r(.96,2.65),slope);
     }
   }
+  outcrops(b,start,span,true);
   if(log&&log.x>=start&&log.x<start+span)fallen(b,log,depth);
   return b.mesh(material);
 }

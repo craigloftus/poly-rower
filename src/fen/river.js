@@ -70,6 +70,7 @@ export const views=[
   ['cliff','The cut bank',1525,1.85,-69],
   ['osiers','The withy beds',2580,2.38,75],
   ['reeds','Reed beds',4762,1.75,0],
+  ['wake','Oars and wake',55,5.85,12],
 ];
 export function bank(x,s){
   const spread=8.4+1.45*Math.sin(x*.177+s)+1.1*Math.sin(x*.31)+.34*Math.sin(x*.78+s);

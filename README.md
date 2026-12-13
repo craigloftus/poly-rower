@@ -23,6 +23,10 @@ beyond the surveyed stretch, with fresh bank contours and vegetation.
   **Row the fen** starts an automatic demonstration in this view.
 - Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
   `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
+- [Oars and wake](https://craigloftus.net/poly-rower/fen.html?view=wake)
+  follows an automatic row from above. Pause to freeze the water or open
+  the controls to orbit the shell. Try `?view=rocks`, `?view=shingle` and
+  `?view=sand` to see the shallows.
 - `?view=pool` opens the trout pool. Try `?view=willow`, `?view=meadow`,
   `?view=cliff`, `?view=osiers` or `?view=reeds` along the route.
   For close views of the trees try `?view=oak`, `?view=birch`, `?view=alder`

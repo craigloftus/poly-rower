@@ -1,3 +1,4 @@
+import { barWidth } from './shore.js';
 import { V, mix, offset, radial, along, dice, tau } from './brush.js';
 import { bank, centre, channel, heading, survey } from './river.js';
 import { ground, at } from './land.js';
@@ -14,7 +15,7 @@ export function shelfSite(start,span,seed){
     const slope=(bank(x+2,s)-bank(x-2,s))*.25;
     const curve=Math.abs(bank(x-2,s)+bank(x+2,s)-2*z);
     const fit=r()-.63*Math.abs(slope)-.31*curve-.22*Math.abs(d-6.65)
-      -(channel(x)?.[2]===s?8:0)-(s<0&&Math.abs(survey(x)-1531)<31?6:0);
+      -(channel(x)?.[2]===s?8:0)-(barWidth(x,s)>.05?5:0)-(s<0&&Math.abs(survey(x)-1531)<31?6:0);
     if(fit>score){score=fit;best={x,z,s,slope};}
   }
   return best;

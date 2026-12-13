@@ -1,3 +1,4 @@
+import { barWidth } from './shore.js';
 import { V, along, dice, mix, radial, offset, tau } from './brush.js';
 import { bank, broad, centre, meadow } from './river.js';
 import { ground } from './land.js';
@@ -58,7 +59,7 @@ export function reedbed(b,start,s,log){
     const x=start+j*.5;
     if(x<54)continue;
     const density=reedCover(x,s);
-    if(density<.08)continue;
+    if(density<.08||barWidth(x,s)>.14)continue;
     const width=Math.min(.32+density*2.28,Math.abs(bank(x,s)-centre(x))-4.26);
     for(let i=0;i<density*9;i++){
       const u=x+r(0,.5),d=r(-width,1.16);

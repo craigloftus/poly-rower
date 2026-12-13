@@ -181,3 +181,81 @@ test('The backed-up pool covers only the side channel and drains through the dam
   const ys=spills().points.filter((_,i)=>i%3===1);
   assert.ok(Math.max(...ys)>head && Math.min(...ys)<.02);
 });
+
+test('Fen gravel bars follow the inside bank and exposed rocks clear both blades', async () => {
+  const { Brush }=await import('../src/fen/brush.js');
+  const { barWidth,outcrops }=await import('../src/fen/shore.js');
+  const clearance=G.pinZ+G.outboard+.25;
+  const starts=[];
+  for(let x=0;x<30000;x+=.5){
+    for(const s of [-1,1]){
+      const width=barWidth(x,s);
+      if(!width)continue;
+      const d=(s*(bank(x,s)-centre(x))-width)*Math.cos(heading(x));
+      assert.ok(d>clearance,'bar at '+x);
+      if(!barWidth(x-.5,s))starts.push([x,s]);
+    }
+  }
+  assert.ok(starts.length>0);
+  for(const [x,s] of starts){
+    let end=x;
+    while(barWidth(end,s))end+=.5;
+    assert.ok(s*(heading(end)-heading(x))>0,'outside bend at '+x);
+  }
+  let rocks=0;
+  for(let start=-24;start<30000;start+=30){
+    const b=new Brush();
+    outcrops(b,start,30,false);
+    if(b.points.length)rocks++;
+    for(let i=0;i<b.points.length;i+=3){
+      const x=b.points[i],z=b.points[i+2];
+      assert.ok(Math.abs(z-centre(x))*Math.cos(heading(x))>clearance,'rock at '+x);
+    }
+  }
+  assert.ok(rocks>0);
+});
+
+test('Wake stays on the river as the shell moves and drops old disturbances on a jump', async () => {
+  const { wakeField,patchSize }=await import('../src/fen/ripples.js');
+  const field=wakeField();
+  const {data,width,height}=field.map.image;
+  function air(x,z){
+    const i=Math.floor((x-field.origin.x)*width/patchSize.x);
+    const j=Math.floor((z-field.origin.y)*height/patchSize.y);
+    return data[4*(j*width+i)+2];
+  }
+  field.follow(8,1,0,0);
+  field.press(8.03,1.03,.24,.1,1);
+  field.advance();
+  field.publish();
+  const peak=air(8.03,1.03);
+  assert.ok(peak>180);
+  for(const [x,z] of [[9,2],[10,-1],[7,1]]){
+    field.follow(x,z,0,0);
+    field.publish();
+    assert.equal(air(8.03,1.03),peak);
+    assert.equal(air(x,z),0);
+  }
+  field.follow(130,12,0,0);
+  field.publish();
+  assert.ok(data.every((v,i)=>i%4!==2||v===0));
+});
+
+test('A single stroke leaves two puddles that settle at easy oars', async () => {
+  const { Group,Vector3 }=await import('three/webgpu');
+  const { bladeRipples,wakeField }=await import('../src/fen/ripples.js');
+  const { Stroke }=await import('../src/stroke.js');
+  const { fitRowingPose }=await import('../src/rowing-fit.js');
+  const field=wakeField(),boat={bladeL:new Vector3(0,0,2.6),bladeR:new Vector3(0,0,-2.6)};
+  const update=bladeRipples(new Group(),new Group(),boat,field);
+  const stroke=new Stroke(),rest=fitRowingPose(stroke.pose(),'june');
+  stroke.catchNow();
+  update(0,1/60,fitRowingPose(stroke.pose(),'june'),0);
+  update(1/60,1/60,rest,0);
+  const pixels=field.map.image.data;
+  const bubbles=(v,i)=>i%4===2&&v>0;
+  assert.ok(pixels.subarray(0,pixels.length/2).some(bubbles));
+  assert.ok(pixels.subarray(pixels.length/2).some(bubbles));
+  for(let i=2;i<61;i++)update(i*.1,.1,rest,0);
+  assert.ok(!pixels.some(bubbles));
+});

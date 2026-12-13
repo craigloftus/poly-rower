@@ -46,7 +46,7 @@ async function main(){
   const updateValley=landscape(scene,light.paint);
   const ripples=new T.Group();
   scene.add(ripples);
-  const updateRipples=bladeRipples(ripples,shell,boat);
+  const updateRipples=bladeRipples(ripples,shell,boat,light.field);
   let shadowCentre;
   const canvas=renderer.domElement;
   document.querySelector('#app').append(canvas);
@@ -91,7 +91,7 @@ async function main(){
     }
     if(!ui.paused)light.time.value+=dt;
     light.boat.value.set(shell.visible?x:-500,a,z);
-    updateRipples(light.time.value,pose);
+    updateRipples(light.time.value,ui.paused?0:dt,pose,light.speed.value);
     updateValley(x);
     birds.update(x,light.time.value,ui.focus);
     const tile=42*Math.round(x/42);

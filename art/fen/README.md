@@ -23,6 +23,26 @@ references. The course dimensions and depths are invented for the game.
   water. Keep reflections strongest towards the horizon. At your feet,
   reveal broken sunlight, gravel and a momentary flash of silver as a trout turns.
 
+## Water in motion
+
+The [River Habitat Survey photographs of rippled flow](https://assets.publishing.service.gov.uk/media/62dff4138fa8f564a21dcd5e/RHS-manual-2003_2022-reprint-LIT-1758.pdf#page=109)
+show how short wind ripples can cross a current. In the Fen the long streaks
+follow the centreline. Wind breaks them into smaller patches. A narrow band of
+rougher water trails the exposed rocks. The [sand and gravel examples](https://assets.publishing.service.gov.uk/media/62dff4138fa8f564a21dcd5e/RHS-manual-2003_2022-reprint-LIT-1758.pdf#page=88)
+informed the inside banks, from the dark wet margin to the first tussocks
+on the higher, drier shingle. The same bar width shapes the shallow bed
+and keeps the reeds, wading birds and timber out of the new shoreline.
+
+In [the on-water blade footage and flow measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC10034370/),
+watch the patch of disturbed water left behind as the blade lifts out.
+Open [Oars and wake](https://craigloftus.net/poly-rower/fen.html?view=wake)
+and pause just after extraction to see both puddles. A small wave grid
+centred near the shell follows the current. Hull pressure and blade motion
+send waves through the grid, with a separate channel for bubbles.
+The surface slopes bend the reflections and the view of the bed. The
+simulation affects the image only. Stroke timing and credited metres come
+from the workout as before.
+
 ## The living bank
 
 The opening [English oak](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/english-oak/)
