@@ -100,6 +100,7 @@ export class Brush {
     if(!mesh)return new Mesh(geo,material);
     mesh.geometry=geo;
     mesh.position.set(0,0,0);
+    mesh.scale.setScalar(1);
     mesh.rotation.set(0,0,0,'XYZ');
     mesh.visible=true;
     mesh.layers.set(0);

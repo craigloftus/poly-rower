@@ -1,4 +1,4 @@
-import { settlements } from './places.js';
+import { valleyLife } from './valley-life.js';
 import * as T from 'three/webgpu';
 import { Boat } from '../boat.js';
 import { Rower } from '../rower.js';
@@ -7,8 +7,7 @@ import { landscape } from './valley.js';
 import { illustration } from './pigment.js';
 import { makeLight } from './light.js';
 import { wildlife } from './wildlife.js';
-import { station } from './station.js';
-import { centre,heading,riverX,bank,places } from './river.js';
+import { centre,heading,riverX } from './river.js';
 import { controls } from './controls.js';
 
 const params=new URLSearchParams(location.search);
@@ -25,8 +24,7 @@ async function main(){
   await renderer.init();
   if(!renderer.backend.isWebGPUBackend)throw Error('This experiment needs a browser with WebGPU enabled.');
   const [updateValley]=await Promise.all([landscape(scene,light.paint),rower.select('june')]);
-  station(scene,light.paint);
-  const updatePlaces=settlements(scene,light.paint);
+  const updatePeople=valleyLife(scene,light.paint);
   const animals=new T.Group();
   scene.add(animals);
   const animate=wildlife(animals,light.paint);
@@ -49,8 +47,7 @@ async function main(){
   resize();
   window.addEventListener('resize',resize);
   let last=performance.now();
-  const aim=new T.Vector3(),eye=new T.Vector3(),target=new T.Vector3();
-  let stop, framing=0;
+  let orbit=ui.angle,height=ui.height;
   function tick(now){
     const dt=T.MathUtils.clamp((now-last)*.001,0,.12);
     last=now;
@@ -60,48 +57,21 @@ async function main(){
     const x=riverX(ui.distance),a=heading(x),z=centre(x);
     shell.position.set(x,.011*Math.sin(light.time.value*2.1),z);
     shell.rotation.y=-a;
-    const view=ui.angle;
-    if(ui.focus==='hide'){
-      camera.position.set(36-14*Math.cos(view),ui.height,20-14*Math.sin(view));
-      camera.lookAt(36,2.98,20);
-    }else if(ui.focus==='pool'){
-      camera.position.set(x-2*Math.cos(view),ui.height,z-2*Math.sin(view));
+    const ease=ui.focus?1:1-Math.exp(-dt*4);
+    orbit+=(ui.angle-orbit)*ease;
+    height+=(ui.height-height)*ease;
+    if(ui.focus==='pool'){
+      camera.position.set(x-2*Math.cos(orbit),height,z-2*Math.sin(orbit));
       camera.lookAt(x+2.25,0,centre(x+2.25));
     }else{
-      // Frame each landing from the water. Ease back to the stern when
-      // taking a stroke, including when opening a shared auto-row link.
-      const site=places.find(p=>p.id===ui.focus);
-      if(site){
-        stop=site;
-        framing=1;
-      }else framing=stop&&Math.abs(stop.x-x)<55?Math.max(0,framing-dt*.68):0;
-      // Allow room above the higher silhouettes. The small arc in the
-      // approach keeps the shell centred as the sightline opens up.
-      const ahead=places.find(p=>p.x>x&&p.x-x<72);
-      const high=ahead?.id==='sails'||ahead?.id==='observatory';
-      const reveal=ahead?Math.sin(Math.PI*(ahead.x-x)/72)**2:0;
-      const look=a+view+(high?ahead.side*reveal*.19:0);
-      const radius=8+(high?reveal*2:0);
-      eye.set(x-radius*Math.cos(look),ui.height,z-radius*Math.sin(look));
-      aim.set(x,1.18+reveal*(high?1.1:.34),z);
-      if(framing){
-        const {id,x:u,side:s}=stop;
-        const bridge=id==='arches'||id==='tram'||id==='regatta';
-        const height={mill:3.42,heron:3.68,sails:8.6,observatory:6.3,library:4.37,market:3.8}[id]||2.82;
-        const f=framing*framing*(3-2*framing);
-        const angle=(bridge?0:s*(id==='sails'?.24:.59))+view;
-        const distance=bridge||high?11:8;
-        eye.lerp(target.set(x-distance*Math.cos(angle),ui.height,z-distance*Math.sin(angle)),f);
-        aim.lerp(target.set(u,height,bridge?centre(u):bank(u,s)),f);
-      }
-      camera.position.copy(eye);
-      camera.lookAt(aim);
+      camera.position.set(x-8*Math.cos(a+orbit),height,z-8*Math.sin(a+orbit));
+      camera.lookAt(x,1.18,z);
     }
     light.time.value+=dt;
     light.boat.value.set(shell.visible?x:-500,a,z);
     animate(light.time.value,x,shell,boat);
     updateValley(x);
-    updatePlaces(x,light.time.value);
+    updatePeople(x,light.time.value);
     const tile=42*Math.round(x/42);
     if(tile!==shadowCentre){
       const show=shell.visible;

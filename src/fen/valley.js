@@ -2,7 +2,10 @@ import { Group } from 'three/webgpu';
 import { wood, copses, crown, birches } from './wood.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Brush, recycle, dice, mix, offset, radial, V, along, tau } from './brush.js';
-import { bank, cuts, eyot, meadow, scar, broad, landing, islandStart, islandEnd, islandBank } from './river.js';
+import { bank, cuts, eyot, meadow, scar, broad, islandStart, islandEnd, islandBank } from './river.js';
+
+import { reedPan } from './floodplain.js';
+import { ground, influence, occupied } from './land.js';
 
 const willowUrl=import.meta.env.BASE_URL+'fen/willow.glb';
 const {sin,cos}=Math;
@@ -79,12 +82,18 @@ function shelf(b,r,start,end,edge,s,island=false){
       island?Math.min(1,(x-start)*.32,(end-x)*.32):1;
     const height=m*(.61+.13*sin(x*.94)+.18*sin(.37*x));
     const row=[p(x,0,-.05),p(x,.62*m,.21*m),p(x,2.4*m,height),p(x,island?4.6*m:7,.91*m)];
-    if(!island)row.push(p(x,27,2.1+1.5*cos(x*.18)),p(x,68,8+3*sin(x*.11)));
+    if(!island){
+      for(const d of [10,14,18,23,27,32,38,44,50,56,62,68,77,88,105,130]){
+        row.push(p(x,d,ground(x,s,d)));
+      }
+    }
     if(last){
       const meadow=mix(0x658637,0xd8c848,.5+.45*sin(x*.6));
       const cols=[0x857563,meadow,mix(meadow,0x42664a,.41),0x557548,0x406249];
       for(let j=1;j<row.length;j++){
-        const colour=mix(cols[j-1],0xffd565,r(0,.14));
+        const pasture=mix(0x547241,0x9da640,.48+.39*cos(x*.034+j*.29));
+        const base=j<4?cols[j-1]:mix(j<9?cols[3]:cols[4],pasture,influence(x,s));
+        const colour=mix(base,0xffd565,j<5?r(0,.14):.072+.043*sin(i*.39+j));
         b.quad(last[j-1],last[j],row[j],row[j-1],colour);
       }
     }
@@ -177,9 +186,11 @@ export async function landscape(scene,material){
     wood(group,material,start);
     for(const s of [-1,1]){
       shelf(edge,random,start,start+30,x=>bank(x,s),s);
+      if(start>4520)reedPan(edge,random,start,s);
       for(let i=0;i<16;i++){
         const x=start+random(0,30);
         if(x<342)continue;
+        if(influence(x,s)>random(.07,.73)||occupied(x,s,10))continue;
         const wall=scar(x)*(s<0?1:.42);
         const z=bank(x,s);
         const height=3+wall*16+2.5*sin(.053*x+s);
@@ -193,7 +204,7 @@ export async function landscape(scene,material){
         }
       }
       const mid=start+15;
-      if(mid>420 && !landing(mid,s) && !landing(start,s)){
+      if(mid>420 && !occupied(mid,s,6) && !occupied(start,s,6) && influence(mid,s)<.39){
         if(random()<.29)birches(group,material,[[mid,s]]);
         if(random()<.52-meadow(mid)*.32)willow(group,V(mid,.42,bank(mid,s)+s*2.6),random(.84,1.39),s<0?Math.PI:0);
       }
@@ -203,9 +214,9 @@ export async function landscape(scene,material){
       if(b<=a)continue;
       for(const s of [-1,1])shelf(edge,random,a,b,x=>eyot(x,-s),s,[lo,hi]);
       const mid=(a+b)*.5;
-      if(mid>lo+8 && mid<hi-8){
+      if(mid>lo+8 && mid<hi-8 && lo!==3450){
         const z=(eyot(mid,1)+eyot(mid,-1))*.5;
-        if(random()<.47)willow(group,V(mid,.74,z),random(.65,1.1),random(0,tau));
+        if(random()<.47 && (lo<2500||lo>3000))willow(group,V(mid,.74,z),random(.65,1.1),random(0,tau));
         for(let i=0;i<7;i++)crown(edge,random,V(mid+random(-3,3),.81,z+random(-1,1)),1.5,random(.51,1.66),0x638343,false);
       }
     }
@@ -291,7 +302,7 @@ export async function landscape(scene,material){
         scene.add(group);
       }
       for(const child of reaches.get(start).children){
-        if(child.userData.edge!=null)child.visible=Math.abs(x-start-15)<143;
+        if(child.userData.edge!=null)child.visible=Math.abs(x-start-15)<166;
       }
     }
   };

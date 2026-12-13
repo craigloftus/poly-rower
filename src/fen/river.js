@@ -49,33 +49,23 @@ export function eyot(x,side){
   return centre(x)+s*(12.3+2.7*broad(x)+.72*Math.sin(.14*x))+side*4.6*fringe(x,a,b,8);
 }
 
-// Level stretches of bank where people can step ashore.
-export const places=[
-  [490,1,'mill','Upper Leat Mill'],
-  [815,-1,'cottages','Honeysuckle Row'],
-  [1017,1,'ferry','Reedwater Ferry'],
-  [1265,1,'heron','The Heronry'],
-  [1564,-1,'falls','Chalk Springs'],
-  [1852,1,'tram','The Orchard Line'],
-  [2142,-1,'orchard','Apiary Orchard'],
-  [2425,1,'sails','Windpump Common'],
-  [2724,1,'library','Seed Exchange'],
-  [3023,-1,'rafts','Floating Allotments'],
-  [3319,1,'kilns','Coppice Pottery'],
-  [3602,-1,'market','Market Quay'],
-  [3930,1,'observatory','Downs Observatory'],
-  [4236,-1,'arches','Three Arches'],
-  [4547,1,'boats','The Boat Works'],
-  [4785,-1,'regatta','Regatta Green'],
-].map(([x,side,id,name])=>({x,side,id,name}));
-const lots=[];
-for(const site of places)for(let i=site.x-33;i<=site.x+33;i++)lots[i]=site;
-export function landing(x,s){
-  const lot=lots[Math.floor(x)];
-  if(s===1 && x>2371 && x<2425)return true; // windpump approach
-  if(lot && (lot.id==='tram'||lot.id==='arches') && Math.abs(x-lot.x)<6)return true;
-  return lot?.side===s && Math.abs(x-lot.x)<24;
-}
+// These are sightlines from the water, independent of the terrain plan.
+// Each one can have an entirely empty foreground.
+export const views=[
+  ['roots','Under the oak',0,1.75,0],
+  ['willow','Willow island',12,2.2,48],
+  ['lane','The lost drove',712,2.2,12],
+  ['grazing','The common',772,1.43,37],
+  ['cliff','The cut bank',1498,1.85,-9],
+  ['crossing','The winter crossing',1807,1.92,8],
+  ['street','Above the flood line',1871,1.22,49],
+  ['backs','The allotments',1906,1.14,79],
+  ['osiers','The withy beds',2540,2.04,13],
+  ['cut','The reed harvest',2870,1.48,-21],
+  ['breach','The opened bank',3438,2.28,-23],
+  ['sky','Wind survey',3778,1.21,37],
+  ['roost','The reed roost',4762,1.11,-7],
+];
 export function bank(x,s){
   const spread=8.4+1.45*Math.sin(x*.177+s)+1.1*Math.sin(x*.31)+.34*Math.sin(x*.78+s);
   if(x<360){
@@ -86,13 +76,7 @@ export function bank(x,s){
   }
   const cut=channel(x);
   const inlet=cut&&cut[2]===s?17*fringe(x,cut[0]-24,cut[1]+24,23):0;
-  let z=centre(x)+s*(spread+inlet+broad(x)*(6+2.4*Math.sin(.072*x)));
-  const lot=lots[Math.floor(x)];
-  if(lot?.side===s){
-    const u=lot.x;
-    z+=(centre(u)+s*(9.6+4*broad(u))-z)*fringe(x,u-33,u+33,17);
-  }
-  return z;
+  return centre(x)+s*(spread+inlet+broad(x)*(6+2.4*Math.sin(.072*x)));
 }
 
 // Invert centre-line arc length so a monitor metre moves the boat one metre,

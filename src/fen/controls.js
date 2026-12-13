@@ -1,7 +1,7 @@
 import { createScreenWakeLock } from '../wake-lock.js';
 import { FTMS } from '../ftms.js';
 import { Stroke } from '../stroke.js';
-import { finish, places, metres } from './river.js';
+import { finish, views, metres } from './river.js';
 
 const el=id=>document.getElementById(id);
 export function controls(canvas,params,light,shell,art){
@@ -68,9 +68,8 @@ export function controls(canvas,params,light,shell,art){
   }
   el('reach').onchange=()=>share('',distance);
   const preset=el('view');
-  for(const {x,id,name} of places){
-    const approach=x-({tram:33,arches:29,sails:33,observatory:23,regatta:25}[id]||11);
-    const option=new Option(name+' · '+metres(x)+' m',[metres(approach),2.35,0].join(','));
+  for(const [id,name,x,height,angle] of views){
+    const option=new Option(name+' · '+metres(x)+' m',[metres(x),height,angle].join(','));
     option.dataset.site=id;
     preset.add(option);
   }
@@ -155,7 +154,7 @@ export function controls(canvas,params,light,shell,art){
     preset.value=stop.value;
     preset.dispatchEvent(new Event('change'));
   }
-  auto=focus!=='hide'&&focus!=='pool'&&params.has('auto');
+  auto=focus!=='pool'&&params.has('auto');
   inspect(params.has('inspect'));
   document.querySelector('main').hidden=params.has('clean');
   return {

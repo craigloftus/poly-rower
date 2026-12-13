@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bank, centre, cuts, eyot, places, metres, finish, heading, riverX, islandBank, islandStart, islandEnd } from '../src/fen/river.js';
+import { bank, centre, cuts, eyot, views, metres, finish, heading, riverX, islandBank, islandStart, islandEnd } from '../src/fen/river.js';
 import { G } from '../src/stroke.js';
 
 test('Fen route credits true metres through the bends', () => {
@@ -64,25 +64,42 @@ test('Every island leaves a deep main fairway and an open backwater', async () =
   }
 });
 
-test('All named stops load on the 5 km route and release their scenery on departure', async () => {
-  const { Group,MeshBasicMaterial }=await import('three/webgpu');
-  const { settlements }=await import('../src/fen/places.js');
-  const scene=new Group(), material=new MeshBasicMaterial();
-  const update=settlements(scene,material);
+test('All views lie on the course and the winter crossing clears both blades', async () => {
+  const { track, at } = await import('../src/fen/land.js');
   assert.equal(finish,5000);
-  assert.equal(new Set(places.map(p=>p.id)).size,places.length);
-  for(const {x,side} of places){
-    assert.ok(metres(x)<=finish);
-    update(x,10);
-    const here=scene.children.find(child=>child.position.x===x);
-    assert.equal(here.position.z,bank(x,side));
-    for(const mesh of here.children){
-      const pos=mesh.geometry.attributes.position;
-      assert.ok(pos.count>0 && pos.array.every(Number.isFinite));
-      assert.equal(pos.count,mesh.geometry.attributes.pigment.count);
+  assert.equal(new Set(views.map(([id])=>id)).size,views.length);
+  for(const [id,,x] of views)assert.ok(metres(x)>=0 && metres(x)<finish,id);
+  for(const z of [7,31]){
+    const pier=track(z);
+    for(let x=pier-6;x<pier+6;x+=.25){
+      assert.ok(Math.hypot(x-pier,z-centre(x))>G.pinZ+G.outboard+3);
     }
-    update(0,12);
-    assert.equal(scene.children.length,0);
   }
+  // The front court should sit on the dry bench, with no buried doorsteps.
+  for(let x=1889;x<1979;x+=1){
+    assert.ok(at(x,54,1)>7.5 && at(x,54,1)<8.51);
+  }
+});
+
+test('A complete row streams finite geometry and releases the previous reaches', async () => {
+  const { Group,MeshBasicMaterial }=await import('three/webgpu');
+  const { valleyLife }=await import('../src/fen/valley-life.js');
+  const scene=new Group(), material=new MeshBasicMaterial();
+  const update=valleyLife(scene,material);
+  const checked=new WeakSet();
+  for(let lap=0;lap<2;lap++)for(let m=0;m<=finish;m+=35){
+    update(riverX(m),lap*2100+m/3);
+    assert.ok(scene.children.length<=3);
+    for(const group of scene.children)for(const mesh of group.children){
+      assert.ok(mesh.position.toArray().every(Number.isFinite));
+      const geo=mesh.geometry;
+      if(checked.has(geo))continue;
+      checked.add(geo);
+      const pos=geo.attributes.position;
+      assert.ok(pos.count>0 && pos.array.every(Number.isFinite));
+      assert.equal(pos.count,geo.attributes.pigment.count);
+    }
+  }
+  assert.equal(scene.children.length,0);
   material.dispose();
 });

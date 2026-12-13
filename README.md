@@ -21,11 +21,12 @@ The finish offers a replay. The workout planner remains at the main URL.
   the course, change the camera, lighting or rate, and check the frame counter.
 - Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
   `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
-- `?view=pool` and `?view=hide` open the trout pool and field station.
-  Try `?view=mill`, `?view=tram`, `?view=sails` or `?view=market` further on.
-  A stroke or the play button takes you back to the follow camera.
-  See the [Fen field guide](art/fen/README.md) for the visual principles.
-- `fen.html?clean=1&auto=1&at=275` plays the approach to the bridge without a HUD.
+- `?view=pool` opens the trout pool. Try `?view=lane`, `?view=crossing`,
+  `?view=street`, `?view=breach` or `?view=roost` along the route.
+  Starting a stroke or pressing play brings the view back behind the shell.
+  The [landscape plan](art/fen/README.md) describes the history of the valley
+  and the relationship between the floodplain and the railway settlement.
+- `fen.html?clean=1&auto=1&at=1880` plays the winter crossing without a HUD.
 - `blender -b --factory-startup --python-exit-code 1 -P scripts/fen-willow.py`
   rebuilds the willow. The rest of the environment is generated in `src/fen/`.
 
