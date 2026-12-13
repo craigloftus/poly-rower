@@ -15,12 +15,12 @@ try {
     if(match) responses.set(match[1],response);
   });
   await page.goto(process.env.REVIEW_URL||'http://127.0.0.1:5194/rower-fable/');
-  await page.waitForFunction(()=>window.__sim.rower.ready);
+  await page.waitForFunction(()=>window.__sim?.rower.ready);
   assert.equal(await page.locator('[data-character]').count(),CHARACTERS.length);
   for(const {id} of CHARACTERS) {
     await mkdir(`${output}/${id}`,{recursive:true});
     await page.locator(`[data-character="${id}"]`).click();
-    await page.waitForFunction(id=>window.__sim.rower.ready&&window.__sim.rower.character===id,id);
+    await page.waitForFunction(id=>window.__sim?.rower.ready&&window.__sim.rower.character===id,id);
     const hash=data=>createHash('sha256').update(data).digest('hex');
     const sha256=hash(await responses.get(id).body());
     assert.equal(sha256,hash(await readFile(`public/characters/${id}.glb`)));
@@ -46,7 +46,7 @@ try {
     }
     await page.keyboard.press('r');
     await page.reload();
-    await page.waitForFunction(id=>window.__sim.rower.ready&&window.__sim.rower.character===id,id);
+    await page.waitForFunction(id=>window.__sim?.rower.ready&&window.__sim.rower.character===id,id);
     report.push({id,sha256,reloadPersisted:true});
   }
   assert.deepEqual(errors,[]);

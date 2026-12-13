@@ -49,7 +49,15 @@ export function shell(materials) {
   });
   for (let i = 0; i < stations.length - 1; i++) {
     const a = rings[i], b = rings[i+1];
-    for (let k = 0; k < a.length - 1; k++) patches.push([0,a[k],b[k],b[k+1],a[k+1]]);
+    // The sheer strake follows the curve of the hull from stem to stern.
+    for (let k = 1; k < a.length - 2; k++) patches.push([0,a[k],b[k],b[k+1],a[k+1]]);
+    for (const [top,lower] of [[0,1],[6,5]]) {
+      const rim = ring => ring[top].map((v,j) => v + (ring[lower][j]-v)*.24);
+      const left=rim(a),right=rim(b);
+      const face=(index,...points)=>patches.push([index,...(top?points.reverse():points)]);
+      face(2,a[top],b[top],right,left);
+      face(0,left,right,b[lower],a[lower]);
+    }
     const [x,w,y,iw] = stations[i], [nx,nw,ny,niw] = stations[i+1];
     const cockpit = iw > 0 && niw > 0;
     if (!cockpit) {
@@ -96,26 +104,26 @@ export function spoonBlade(side, materials) {
   // A thin, closed spoon with a continuous cream tip. The middle ridge gives
   // the face its cup; the silhouette uses a few purposeful changes in width.
   const sections = [[0,-.024,.024],[.065,-.057,.072],[.16,-.13,.106],
-    [.36,-.15,.11],[.39,-.146,.108],[.44,-.12,.088]];
+    [.27,-.149,.114],[.36,-.15,.11],[.414,-.14,.104],[.44,-.12,.088]];
   const sheets = [-1,1].map(face => sections.map(([z,bottom,top]) => {
-    const cup = Math.sin(z/.50*Math.PI)*.023*side;
-    return [bottom,(bottom+top)/2,top].map((y,i) =>
-      [cup*(i===1?1:.18)+face*.0035,y,z]);
+    const cup = Math.sin(z/.50*Math.PI)*.027*side;
+    return [0,.25,.54,.81,1].map(f =>
+      [cup*(.18+.82*4*f*(1-f))+face*.0035,bottom+(top-bottom)*f,z]);
   }));
   const patches = [];
   for (let j=0;j<sections.length-1;j++) {
-    const material = j>=3 ? 1 : 0;
-    for (let face=0;face<2;face++) for(let k=0;k<2;k++) {
+    const material = j>=4 ? 1 : 0;
+    for (let face=0;face<2;face++) for(let k=0;k<4;k++) {
       const a=sheets[face][j],b=sheets[face][j+1];
       const points=[a[k],a[k+1],b[k+1],b[k]];
       patches.push([material,...(face===1?points:points.reverse())]);
     }
-    for(const k of [0,2]) {
+    for(const k of [0,4]) {
       const points=[sheets[0][j][k],sheets[1][j][k],sheets[1][j+1][k],sheets[0][j+1][k]];
       patches.push([material,...(k===0?points:points.reverse())]);
     }
   }
-  for(const j of [0,sections.length-1]) for(let k=0;k<2;k++) {
+  for(const j of [0,sections.length-1]) for(let k=0;k<4;k++) {
     const points=[sheets[0][j][k],sheets[0][j][k+1],sheets[1][j][k+1],sheets[1][j][k]];
     patches.push([j===0?0:1,...(j===0?points:points.reverse())]);
   }

@@ -1,3 +1,4 @@
+import './fen.css';
 import { createScreenWakeLock } from '../wake-lock.js';
 import { FTMS } from '../ftms.js';
 import { Stroke } from '../stroke.js';

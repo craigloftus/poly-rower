@@ -98,9 +98,13 @@ fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,w:f32,t:f32,day:f32,boat:vec3f
   let lit = mix(body,vec3f(1.,.87,.66),shine*(1.-day*.65));
   let shade = (1.-smoothstep(.06,.44,across))*(1.-smoothstep(2.5,4.8,abs(along)));
   let hull = lit*(1.-.48*shade);
+  let glide = smoothstep(.18,3.4,speed);
+  let bow = max(0.,3.21-along);
+  let seam = across-.032-.091*bow-.009*wave;
+  let curl = (1.-smoothstep(.003,.032,abs(seam)))*smoothstep(.0,.6,bow)*(1.-smoothstep(1.5,5.,bow));
   let delta = across-.14+along*.405+w*.011+wave*.022;
   let wake = (1.-smoothstep(.001,.023,abs(delta)))*(1.-smoothstep(-2.,0.,along))*smoothstep(-8.,-4.,along);
-  let froth = clamp(.64+speed*.39,0.,1.)*wake*smoothstep(-.9,.11,w+.24*sin(along*7.+t*5.));
+  let froth = glide*(.66*curl+.83*wake)*smoothstep(-.9,.11,w+.24*sin(along*7.+t*5.));
   let haze = smoothstep(14.,65.,d)*(.18+.29*smoothstep(.2,.79,drift))*mist;
   return mix(mix(hull,vec3f(1.,.96,.84),froth),vec3f(.91,.82,.83),haze);
 }`);
@@ -167,9 +171,20 @@ export function makeLight(scene) {
   scene.add(surface);
   const mirror=new T.PerspectiveCamera();
   const key=new T.DirectionalLight(0xffdeb1,3.48);
-  key.position.set(4,5,-7);
-  const fill=new T.HemisphereLight(0xfff4f5,0xffd8ca,2.28);
-  scene.add(key,fill);
+  // A tight moving shadow covers the sculler, riggers and slide. The
+  // landscape uses the much larger static canopy map above.
+  key.castShadow=true;
+  key.shadow.mapSize.set(512,512);
+  Object.assign(key.shadow.camera,{left:-1.65,right:1.65,bottom:-1.45,top:1.45,near:.3,far:7});
+  key.shadow.normalBias=.004;
+  key.shadow.bias=-.00035;
+  key.shadow.radius=1.6;
+  key.shadow.intensity=.78;
+  key.shadow.autoUpdate=false;
+  const fill=new T.HemisphereLight(0xfff5ee,0xcde5eb,1.92);
+  const bounce=new T.DirectionalLight(0xffefdc,.86);
+  bounce.position.set(-3,1.2,1.4);
+  scene.add(key,key.target,fill,bounce);
   return {
     paint, time, mist, day, boat, speed, target, bed,
     bake(renderer,x){
@@ -178,9 +193,20 @@ export function makeLight(scene) {
       dome.visible=surface.visible=true;
     },
     render(renderer,camera,output) {
+      key.target.position.set(boat.value.x,.66,boat.value.z);
+      key.position.copy(key.target.position);
+      key.position.x+=1.73;
+      key.position.y+=2.32;
+      key.position.z-=1.74;
+      key.shadow.needsUpdate=true;
       dome.position.copy(camera.position);
       surface.position.x=camera.position.x;
       mirror.copy(camera);
+      // The setup panel and dashboard shift the optical centre vertically.
+      if(camera.view?.enabled){
+        mirror.view.offsetY=-camera.view.offsetY;
+        mirror.updateProjectionMatrix();
+      }
       mirror.position.y*=-1;
       mirror.quaternion.x*=-1;
       mirror.quaternion.z*=-1;

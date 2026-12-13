@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#174345">
 <title>The Listening Fen · Poly Rower</title>
-<link rel="stylesheet" href="./src/fen/fen.css">
+<link rel="icon" href="data:,">
+<style>
+  #app canvas {width:100%;height:100%}
+  #loading {position:fixed;inset:0;z-index:20;text-align:center;padding-top:32vh;
+    background:linear-gradient(#b9c9d2,#fbd9b5 35%,#388183 58%,#174345);color:#143939;font:15px system-ui}
+  #loading h1 {font:normal 2.25rem Georgia,serif;margin:0 0 10px}
+</style>
 </head>
 <body>
+<div id="app"></div>
 <div id="loading" role="status">
   <h1>The Listening Fen</h1>
   <span>Preparing the river…</span>

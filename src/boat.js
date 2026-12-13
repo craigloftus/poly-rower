@@ -55,13 +55,9 @@ function makeRiggers(group) {
     });
     const lock = new THREE.Group();
     lock.position.copy(pin);
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.10,8),metal);
-    post.position.y=.02;lock.add(post);
-    // A socket below the pitch axis and a small retaining cap above it.
-    for(const [y,r,h] of [[-.027,.030,.023],[.068,.017,.009]]) {
-      const ring=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),dark);
-      ring.position.y=y;lock.add(ring);
-    }
+    const socket=new THREE.Mesh(new THREE.CylinderGeometry(.033,.022,.038,10),dark);
+    socket.position.y=-.035;
+    lock.add(socket);
     group.add(lock);riggers.push({lock,struts});
   }
   let height=G.pinY;
@@ -103,9 +99,21 @@ function makeSeatAndStretcher(group) {
   const board=new THREE.Mesh(panel(.36,.32,.025,.025,.003),wood);
   board.name='foot-stretcher';board.geometry.rotateY(Math.PI/2);
   board.position.set(-.551,.245,0);board.rotation.z=Math.atan2(.10,.14);group.add(board);
+  // The adjustable stretcher rests on a transverse bar between the
+  // gunwales and braces back into the floor under the heels.
+  const barX=-.585;
+  tube(group,new THREE.Vector3(barX,.229,-.21),new THREE.Vector3(barX,.229,.21),.014,metal);
   for(const side of [-1,1]) {
-    tube(group,new THREE.Vector3(-.48,.12,side*.15),new THREE.Vector3(-.62,.34,side*.15),.011,metal);
+    const z=side*.146;
+    tube(group,new THREE.Vector3(-.42,.112,z),new THREE.Vector3(barX,.229,z),.011,metal);
+    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.012,6),metal);
+    bolt.rotation.z=Math.PI/2;
+    bolt.position.set(-.016,-.006,z);
+    board.add(bolt);
   }
+  const cleat=new THREE.Mesh(panel(.021,.036,.32,.005,.002),dark);
+  cleat.position.set(-.019,-.006,0);
+  board.add(cleat);
   return {seat,wheels};
 }
 
@@ -131,12 +139,23 @@ function makeOar(side) {
   const grip=new THREE.Mesh(gripGeo,mat(COL.grip,{roughness:.78}));
   g.add(grip);
 
-  const collarGeo=new THREE.CylinderGeometry(.036,.036,.085,10);
-  collarGeo.rotateX(Math.PI/2);collarGeo.translate(0,0,-.012);
+  // The inboard button bears against the gate. Leave the middle open
+  // around the sleeve so the shaft can pitch and swivel in the lock.
+  const collarGeo=new THREE.CylinderGeometry(.046,.043,.022,12);
+  collarGeo.rotateX(Math.PI/2);collarGeo.translate(0,0,-.04);
   g.add(new THREE.Mesh(collarGeo,mat(COL.collar)));
-  const sleeveGeo=new THREE.CylinderGeometry(.027,.027,.14,10);
-  sleeveGeo.rotateX(Math.PI/2);sleeveGeo.translate(0,0,.085);
-  g.add(new THREE.Mesh(sleeveGeo,mat(0x797e70,{roughness:.65})));
+  const sleeveGeo=new THREE.LatheGeometry([[.017,-.055],[.027,-.053],[.027,.08],
+    [.029,.085],[.029,.096],[.023,.108],[.018,.145],[.013,.146]]
+    .map(p=>new THREE.Vector2(...p)),10);
+  sleeveGeo.rotateX(Math.PI/2);
+  g.add(new THREE.Mesh(sleeveGeo,mat(0x52695f,{roughness:.65})));
+  const gate=mat(COL.collar),latch=mat(COL.steel,{metalness:.36,roughness:.4});
+  for(const x of [-.036,.036]){
+    const cheek=new THREE.Mesh(panel(.014,.076,.05,.005,.002),gate);
+    cheek.position.set(x,.002,0);
+    g.add(cheek);
+  }
+  tube(g,new THREE.Vector3(-.044,.038,0),new THREE.Vector3(.044,.038,0),.007,latch);
 
   const blade = new THREE.Group();
   blade.position.z=G.outboard-.44;

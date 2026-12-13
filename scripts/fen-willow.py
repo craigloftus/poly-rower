@@ -2,10 +2,11 @@
 import bpy
 from math import sin, cos, tau
 from mathutils import Vector
-from random import seed, uniform as rand
+from random import Random, seed, uniform as rand
 from pathlib import Path
 
 seed(439)
+spray = Random(247)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 verts, faces, paint = [], [], []
 
@@ -80,6 +81,21 @@ def crown(x, y, z, r, drop):
                     tri(last[i],last[i+1],ring[i],col,k*.12)
                     if w:
                         tri(ring[i],ring[i+1],last[i+1],col,k*.12)
+            # On the outer curtains, let a few folded sprays hang free
+            # below the main mass. They catch the light edge-on in profile.
+            if k == 6 and j >= 15 and j % 2:
+                root = ring[0]
+                for side_sign in [-1, 1]:
+                    stem = root.copy()
+                    sag = spray.uniform(.53, 1.08) * length
+                    for step in range(4):
+                        point = stem + radial(a+.6*side_sign, .074, -sag*.14)
+                        edge = point + radial(a+side_sign*1.57, .055, .056)
+                        colour = base.lerp(tip, step*.22)
+                        tri(stem, edge, point, colour, .86)
+                        blade = edge + radial(a+side_sign*.88, .112, -.214)
+                        tri(point, edge, blade, colour.lerp(top, .33), .94)
+                        stem = point
             last = ring
 
 

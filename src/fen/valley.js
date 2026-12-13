@@ -1,8 +1,8 @@
 import { Group } from 'three/webgpu';
-import { wood, copses, crown, birches } from './wood.js';
+import { wood, copses, crown, birches, buttress } from './wood.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Brush, recycle, dice, mix, offset, radial, V, along, tau } from './brush.js';
-import { bank, cuts, eyot, meadow, scar, broad, islandStart, islandEnd, islandBank } from './river.js';
+import { bank, channel, eyot, meadow, scar, broad, islandStart, islandEnd, islandBank } from './river.js';
 
 import { floodplain } from './floodplain.js';
 import { ground, influence, openGround } from './land.js';
@@ -58,9 +58,10 @@ function iris(b,r,p,h,gold){
 function lilies(b,r,p){
   // Keep a notch in each pad and leave short ribbons of open water between rafts.
   const radius=r(.098,.23), turn=r(0,tau), colour=mix(0x2e6c55,0x9cb43e,r());
+  const rim=a=>radial(p,a,radius*(1+.08*cos(a*3)),.008+.007*sin(a));
   for(let i=0;i<8;i++){
     const a=turn+i*tau/9;
-    b.tri(p,radial(p,a,radius),radial(p,a+tau/9,radius),colour);
+    b.tri(p,rim(a),rim(a+tau/9),mix(colour,0xcce375,.09+.084*cos(a)));
   }
   if(r()<.15){
     for(let i=0;i<8;i++){
@@ -71,7 +72,7 @@ function lilies(b,r,p){
   }
 }
 
-function shelf(b,r,start,end,edge,s,island=false){
+function shelf(terrain,b,r,start,end,edge,s,island=false){
   const pads=dice(55+start*12+s);
   const steps=Math.ceil((end-start)*1.35);
   const p=(x,d,h)=>V(x,h,edge(x)+s*d);
@@ -94,7 +95,7 @@ function shelf(b,r,start,end,edge,s,island=false){
         const pasture=mix(0x547241,0x9da640,.48+.39*cos(x*.034+j*.29));
         const base=j<4?cols[j-1]:mix(j<9?cols[3]:cols[4],pasture,influence(x,s));
         const colour=mix(base,0xffd565,j<5?r(0,.14):.072+.043*sin(i*.39+j));
-        b.quad(last[j-1],last[j],row[j],row[j-1],colour);
+        terrain.quad(last[j-1],last[j],row[j],row[j-1],colour);
       }
     }
     last=row;
@@ -103,7 +104,9 @@ function shelf(b,r,start,end,edge,s,island=false){
       const rad=r(.17,.67);
       b.oval(p(x,.14,.012),rad*1.51,rad*.51,rad, mix(0x555460,0xb8907a,r()),0,0,0xffcc91,.64);
     }
-    if(!island && x>47 && cos(x*.107+s)>.59 && sin(x*.76)>-.58){
+    // Pads collect in the slack water on the inside of a bend.
+    const bend=bank(x-3,s)+bank(x+3,s)-2*bank(x,s);
+    if(!island && x>47 && s*bend>-.23 && cos(x*.107+s)>.48 && sin(x*.76)>-.58){
       for(let j=0;j<7;j++){
         const pad=p(x+pads(-.38,.38),-pads(.48,1.86),pads(.012,.024));
         lilies(b,pads,pad);
@@ -115,12 +118,14 @@ function shelf(b,r,start,end,edge,s,island=false){
     const col=reed?0x718641:mix(0x5f8037,0xf6d64f,r(.18,.78));
     for(let j=0;j<(x<42?19:8);j++){
       const d=r(reed?-.33:.32,2.37)*m;
-      const root=p(x+r(-.38,.38),d,Math.max(-.09,d*height/2.4-.028));
+      const u=x+r(-.38,.38);
+      const root=p(u,d,island?Math.max(-.09,d*height/2.4-.028):Math.max(-.09,ground(u,s,d)-.038));
       const flower=patch>.22&&d>.69&&r()<.55 ? (yellow?0xffbf19:0xa365c1) : false;
-      if(j===0 && meadow(x)>.23){
+      if(!island && j===0 && meadow(x)>.23){
         for(let k=0;k<12;k++){
-          const hue=sin(x*.18+k*.12)>.3?0xf2edd1:0xb277bc;
-          grass(b,r,p(x+r(-.37,.37),r(2,6.9),height*.48+.41),r(.28,.74),0x8aa043,hue);
+          const u=x+r(-.37,.37),d=r(2,6.9);
+          const hue=sin(u*.18+d*.62)>.3?0xfff3ce:0xab72b6;
+          grass(b,r,p(u,d,ground(u,s,d)-.04),r(.28,.74),0x8aa043,hue);
         }
       }
       grass(b,r,root,r(.27,reed?.92:.55),col,flower);
@@ -182,10 +187,10 @@ export async function landscape(scene,material){
   function reach(start){
     const group=new Group();
     const random=dice(start*719+1995);
-    const edge=new Brush();
-    wood(group,material,start);
+    const edge=new Brush(),margin=new Brush();
+    const thicket=wood(group,material,start);
     for(const s of [-1,1]){
-      shelf(edge,random,start,start+30,x=>bank(x,s),s);
+      shelf(edge,margin,random,start,start+30,x=>bank(x,s),s);
       floodplain(edge,start,s);
       for(let i=0;i<16;i++){
         const x=start+random(0,30);
@@ -197,10 +202,20 @@ export async function landscape(scene,material){
         const d=random(27,55);
         edge.oval(V(x,height*.15,z+s*d),13,height+random(1,5),13,mix(0x30594b,0x778751,random()));
         if(wall>.04){
-          const toe=V(x,-1,z+s*(8+random(0,6)));
-          edge.oval(toe,5,wall*random(6,13)+1,4.66,mix(0x777067,0xd6cba1,random()),1);
-          const peak=offset(toe,0,wall*9,0);
-          crown(edge,random,peak,2.4,2.24,0x3b633b,false);
+          // A broken face of bedded rock, with scree below the tree line.
+          const toe=V(x,-.34,z+s*random(8,15));
+          const h=wall*random(5,12);
+          const bed=mix(0x74695d,0xc3bb98,random());
+          for(let j=0;j<4;j++){
+            const ledge=offset(toe,.27*j,h*(.06+j*.22),s*j*.88);
+            edge.oval(ledge,random(2.63,4.65),h*.27,3.48,mix(bed,0x474645,random(0,.3)),1);
+          }
+          const peak=offset(toe,.81,h*.91,s*2.64);
+          crown(edge,random,peak,3.3,2.42,0x536c38,false);
+          for(let j=0;j<4;j++){
+            const rubble=offset(toe,random(-2.6,2.6),.86,-s*random(2.6,4.7));
+            edge.oval(rubble,random(.66,2.1),random(.62,1.61),1.5,bed);
+          }
         }
       }
       const mid=start+15;
@@ -209,10 +224,13 @@ export async function landscape(scene,material){
         if(random()<.52-meadow(mid)*.32)willow(group,V(mid,.42,bank(mid,s)+s*2.6),random(.84,1.39),s<0?Math.PI:0);
       }
     }
-    for(const [lo,hi] of cuts){
+    // Each cut includes 24 m of approach, so the midpoint finds any
+    // island crossing this 30 m section, including on longer rows.
+    const cut=channel(start+15);
+    if(cut && cut[1]>start && cut[0]<start+30){
+      const [lo,hi]=cut;
       const a=Math.max(start,lo),b=Math.min(start+30,hi);
-      if(b<=a)continue;
-      for(const s of [-1,1])shelf(edge,random,a,b,x=>eyot(x,-s),s,[lo,hi]);
+      for(const s of [-1,1])shelf(edge,margin,random,a,b,x=>eyot(x,-s),s,[lo,hi]);
       const mid=(a+b)*.5;
       if(mid>lo+8 && mid<hi-8){
         const z=(eyot(mid,1)+eyot(mid,-1))*.5;
@@ -220,12 +238,13 @@ export async function landscape(scene,material){
         for(let i=0;i<7;i++)crown(edge,random,V(mid+random(-3,3),.81,z+random(-1,1)),1.5,random(.51,1.66),0x638343,false);
       }
     }
-    const mesh=edge.mesh(material);
-    mesh.userData.edge=start;
-    group.add(mesh);
-    return group;
+    const fringe=margin.mesh(material);
+    group.add(edge.mesh(material),fringe);
+    return {group,fringe,thicket};
   }
-  birches(scene,material,[[21,-1],[35,1],[73,1],[113,-1],[173,1],[225,-1],[275,-1],[302,1],[341,-1]]);
+  const launch=new Group();
+  scene.add(launch);
+  birches(launch,material,[[21,-1],[35,1],[73,1],[113,-1],[173,1],[225,-1],[275,-1],[302,1],[341,-1]]);
   const island=new Brush();
   for(let i=0;i<740;i++){
     const x=r(16.8,23),z=2.65+.21*(x-16);
@@ -236,17 +255,30 @@ export async function landscape(scene,material){
   }
   const start=islandStart,end=islandEnd;
   for(const s of [-1,1]){
-    shelf(island,r,start,end,x=>islandBank(x,-s),s,true);
+    shelf(island,island,r,start,end,x=>islandBank(x,-s),s,true);
   }
   for(let i=0;i<18;i++)island.oval(V(r(23,32),.8,r(1.9,4.1)),r(.6,1.7),r(.45,1.01),1,0x698d36,1,.34,0xffdb51,.68);
-  scene.add(island.mesh(material));
-  willow(scene,V(24,.71,5.62),1.02,0);
-  willow(scene,V(49,.72,9.3),1.24,-1.4);
+  launch.add(island.mesh(material));
+  willow(launch,V(24,.71,5.62),1.02,0);
+  willow(launch,V(49,.72,9.3),1.24,-1.4);
   for(const [x,s,k] of [[64,-1,1],[91,1,1.47],[124,-1,1.27],[144,1,1],[183,1,1.32],[204,-1,1.3],[257,1,1],[268,1,1.31],[309,-1,1],[356,1,1.14],[403,-1,1.5]]){
-    willow(scene,V(x,.45,bank(x,s)+s*2.4),k,s<0?Math.PI:0);
+    willow(launch,V(x,.45,bank(x,s)+s*2.4),k,s<0?Math.PI:0);
   }
   const oak=new Brush();
   const leaves=dice(721);
+  buttress(oak,V(-1.61,.02,-4.66),-1,.49,0x534039);
+  // Lower boughs branch out from the crook. Keep the channel open over
+  // both oars and the launch camera.
+  for(const [i,sign] of [-1,1].entries()){
+    const elbow=V(-1.08+sign*1.06,3.85,-3.78);
+    const end=offset(elbow,sign*1.42,.68,i?.74:-.62);
+    oak.path([V(-.91,2.91,-3.99),elbow,end],[.21,.146,.065],0x59433b,7);
+    for(let j=0;j<5;j++){
+      const tip=radial(end,j*2.4,leaves(.52,1.33),leaves(-.26,.64));
+      oak.rod(along(elbow,end,.54),tip,.081,.022,0x49383a);
+      crown(oak,leaves,tip,.92,.63,mix(0x25433c,0x889937,leaves()),true);
+    }
+  }
   for(let j=0;j<14;j++)crown(oak,leaves,V(leaves(-.8,.2),leaves(4.66,4.9),leaves(-4.8,.16)),.62,.58,mix(0x355536,0x839933,leaves()),true);
 
   oak.path([V(-1.7,-.25,-4.71),V(-1.33,1.9,-4.49),V(-.76,3.2,-3.73),V(-.13,4.76,-2.42),V(.4,5.1,.22)],[.52,.35,.31,.17,.08],0x47383c,9);
@@ -279,13 +311,14 @@ export async function landscape(scene,material){
     for(let j=0;j<6;j++)iris(oak,r,V(r(-4.62,-4.06),.06,s*r(1.97,2.38)),r(.52,.96),j<5);
     oak.oval(V(-4.88,.02,s*2.19),.43,.32,.66,0x766667,1,0,0xffce96,.67);
   }
-  scene.add(oak.mesh(material));
+  launch.add(oak.mesh(material));
   const reaches=new Map();
   return x=>{
     skyline.position.x=Math.max(0,x-160);
     slopes.visible=x<520;
+    launch.visible=x<565;
     const here=30*Math.floor((x+24)/30)-24;
-    for(const [start,group] of reaches){
+    for(const [start,{group}] of reaches){
       if(Math.abs(start-here)<=150)continue;
       scene.remove(group);
       for(const child of group.children){
@@ -297,13 +330,16 @@ export async function landscape(scene,material){
     }
     for(let start=Math.max(-24,here-150);start<=here+150;start+=30){
       if(!reaches.has(start)){
-        const group=reach(start);
-        reaches.set(start,group);
-        scene.add(group);
+        const section=reach(start);
+        reaches.set(start,section);
+        scene.add(section.group);
       }
-      for(const child of reaches.get(start).children){
-        if(child.userData.edge!=null)child.visible=Math.abs(x-start-15)<166;
-      }
+      // Grass, flowers and pads disappear into the mist long before
+      // the actual bank. Never cull the ground with the grass.
+      const {fringe,thicket}=reaches.get(start);
+      const distance=Math.abs(x-start-15);
+      fringe.visible=distance<84;
+      if(thicket)thicket.visible=distance<117;
     }
   };
 }

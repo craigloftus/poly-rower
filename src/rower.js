@@ -6,7 +6,8 @@ import { prepareCharacterSkinning } from './volume-skinning.js';
 
 // The Blender cycle is two seconds: drive p, recovery 1+p. No second clock.
 export class Rower {
-  constructor(parent) {
+  constructor(parent, prepare = prepareCharacterSkinning) {
+    this.prepare = prepare;
     this.group = new THREE.Group();
     parent.add(this.group);
     this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -29,7 +30,7 @@ export class Rower {
       this.disposeModel(this.model);
     }
     this.model = gltf.scene;
-    prepareCharacterSkinning(this.model);
+    this.prepare(this.model);
     this.model.traverse(mesh => {
       if (!mesh.isMesh) return;
       mesh.frustumCulled = false;

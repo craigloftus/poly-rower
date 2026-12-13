@@ -2,13 +2,15 @@
 // Its deform bones are rigid: no animated scale or per-bone mesh resizing.
 import { Matrix4, Quaternion, Vector3, Vector4 } from 'three';
 
-export function makePalette(skeleton) {
+export function makePalette(skeleton, localMesh) {
   const real = skeleton.bones.map(() => new Vector4());
   const dual = skeleton.bones.map(() => new Vector4());
   const matrix = new Matrix4(), rotation = new Quaternion(), translation = new Quaternion();
   function update() {
     skeleton.bones.forEach((bone, i) => {
       matrix.multiplyMatrices(bone.matrixWorld, skeleton.boneInverses[i]);
+      // Remove kilometre-scale translations before packing GPU floats.
+      if (localMesh) matrix.premultiply(localMesh.bindMatrixInverse).multiply(localMesh.bindMatrix);
       rotation.setFromRotationMatrix(matrix).normalize();
       const e = matrix.elements;
       translation.set(e[12], e[13], e[14], 0).multiply(rotation);

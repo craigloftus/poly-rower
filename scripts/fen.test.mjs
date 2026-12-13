@@ -85,3 +85,40 @@ test('Floodplain plants and banks have finite geometry across the course', async
   }
   assert.ok(vertices>0);
 });
+
+test('Long sessions keep moving through continuous bends and side channels past 5 km', () => {
+  let prev=riverX(finish);
+  for(let d=finish+1;d<=30000;d++){
+    const x=riverX(d);
+    assert.equal(metres(x),d);
+    assert.ok(x>prev);
+    assert.ok(Math.abs(Math.hypot(x-prev,centre(x)-centre(prev))-1)<.001);
+    for(const side of [-1,1])assert.ok((bank(x,side)-centre(x))*side>G.pinZ+G.outboard);
+    prev=x;
+  }
+  for(const [start,end,s] of cuts){
+    const x=(start+end)/2+4800;
+    assert.ok((eyot(x,-s)-centre(x))*s>G.pinZ+G.outboard+2);
+    assert.ok((bank(x,s)-eyot(x,s))*s>4);
+  }
+});
+
+test('The Fen skinning palette keeps millimetre detail after kilometres of travel', async () => {
+  const { Matrix4 } = await import('three');
+  const { makePalette } = await import('../src/volume-skinning.js');
+  const bone = { matrixWorld: new Matrix4() };
+  const rig = { bones:[bone], boneInverses:[new Matrix4()] };
+  const mesh = { bindMatrix:new Matrix4(), bindMatrixInverse:new Matrix4() };
+  const palette = makePalette(rig, mesh);
+  const pose = new Matrix4().makeRotationZ(.57).setPosition(-.3752, .3175, .1003);
+  function sample(distance) {
+    const x = riverX(distance);
+    const frame = new Matrix4().makeRotationY(-heading(x)).setPosition(x,.01,centre(x));
+    mesh.bindMatrixInverse.copy(frame).invert();
+    bone.matrixWorld.multiplyMatrices(frame,pose);
+    palette.update();
+    return [...palette.real[0], ...palette.dual[0]].map(Math.fround);
+  }
+  const start=sample(0), end=sample(30000);
+  for(let i=0;i<end.length;i++)assert.ok(Math.abs(start[i]-end[i])<1e-7);
+});

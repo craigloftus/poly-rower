@@ -1,36 +1,46 @@
 import { V, offset, along, radial, mix, dice } from './brush.js';
-import { bank, eyot } from './river.js';
+import { bank, eyot, survey } from './river.js';
 import { at } from './land.js';
-import { crown } from './wood.js';
+import { crown, buttress } from './wood.js';
 
 const bark=0x514438,sedge=0x90a13c;
-function pollard(b,r,p){
-  const q=offset(p,r(-.42,.42),r(2.46,3.8),r(-.49,.49));
-  b.rod(p,q,.49,.38,bark,8);
-  b.oval(q,.79,.68,.72,bark,1);
-  for(let j=0;j<10;j++){
-    const tip=radial(q,j*2.4,r(1.45,2.82),r(2.26,5.91));
-    const elbow=along(q,tip,.45);
-    elbow.y-=.44;
-    b.path([radial(q,j*2.4,.36),elbow,tip],[.164,.08,.027],bark,5);
-    const shade=mix(0x3c6945,0xa8b34b,r());
-    b.oval(tip,1.21,1.57,1.07,shade,0,.36);
-    for(let k=0;k<7;k++){
-      const a=radial(tip,k*2.4,1,r(-.43,.7));
-      b.tri(a,offset(a,.32,.12,-.29),offset(a,.49,r(-2.33,-.68),.21),shade,.88);
+function pollard(b,r,p,side){
+  const size=r(.66,1.17);
+  const q=offset(p,r(-.72,.72),r(2.15,3.11)*size,r(-.51,.46));
+  const knuckle=offset(along(p,q,.43),.23,0,-side*.18);
+  buttress(b,p,side,.46*size,bark);
+  b.path([p,knuckle,q],[.59*size,.41*size,.48*size],bark,8);
+  b.oval(q,.78*size,.57*size,.69*size,bark,1);
+  const age=r(.37,1),reach=r(1.46,3.63)*size;
+  for(let j=0;j<9;j++){
+    const a=j*2.4+p.x;
+    const tip=radial(q,a,reach*r(.46,1.17),age*r(2.23,5.71)*size);
+    const elbow=along(q,tip,.48);
+    elbow.y-=.47;
+    b.path([radial(q,a,.26),elbow,tip],[.166*size,.09,.027],bark,5);
+    const shade=mix(0x41654a,0xa8b34b,r());
+    const radius=r(.65,1.14)*size;
+    crown(b,r,tip,radius,radius*r(.84,1.41),shade,false);
+    for(let k=0;k<5;k++){
+      const root=radial(tip,k*2.4,radius*.77,r(-.43,.25));
+      const middle=offset(root,.22,-.34,-.16);
+      const end=offset(middle,.24,r(-1.44,-.2),.21);
+      b.tri(root,middle,end,shade,.78);
+      b.tri(root,offset(middle,-.18,0,.22),end,mix(shade,0x234849,.19),.78);
     }
   }
 }
 
 function cutBank(b,r,start){
-  const top=x=>.13+Math.max(0,Math.sin(Math.PI*(x-1507)/50.34))**.72*
+  const origin=1507+start-survey(start);
+  const top=x=>.13+Math.max(0,Math.sin(Math.PI*(x-origin)/50.34))**.72*
     (4.1+.59*Math.sin(.53*x)+.34*Math.cos(2.1*x));
   const face=(x,f)=>{
     const y=f*top(x);
     return V(x,y,bank(x,-1)-.81+.39*Math.sin(x*1.8)+.18*Math.cos(3*y-x*.38)+.11*y);
   };
   for(let i=0;i<74;i++){
-    const x=1507+i*.68;
+    const x=origin+i*.68;
     if(x<start||x>=start+30)continue;
     for(const [lo,hi,c] of [[0,.25,0x90664c],[.25,.62,0xc18852],[.62,.9,0xd4a368],[.9,1,0x694f31]]){
       const edge=(x,f)=>face(x,f<.1||f===1?f:f+.07*Math.cos(x*2+f));
@@ -52,8 +62,8 @@ function cutBank(b,r,start){
 }
 
 function osiers(b,r,lo){
-  const wet=lo>2700,s=wet?-1:1;
-  const start=wet?2857:2557;
+  const wet=survey(lo)>2700,s=wet?-1:1;
+  const start=(wet?2857:2557)+lo-survey(lo);
   // A patchwork of last year's cut stools, this year's rods and the
   // uncut fringe on the outside of two islands.
   const a=Math.max(lo,start+7),end=Math.min(lo+30,start+(wet?93:69));
@@ -92,24 +102,30 @@ function reedPan(b,r,start,s){
 // Keep trees, exposed banks and reeds in the same 30 m window as the shore.
 export function floodplain(b,start,s){
   const r=dice(start*981+s);
-  if(start>630&&start<840){
+  const x0=survey(start);
+  if(x0>630&&x0<840){
     for(let j=0;j<8;j++){
       const x=r(start,start+30),z=bank(x,s)+s*r(29,49);
-      b.oval(V(x,at(x,z,s),z),r(2,7),r(.9,3.6),4,mix(0x456233,0x8e9c3f,r()));
+      crown(b,r,V(x,at(x,z,s),z),r(2,5),r(.9,2.74),mix(0x456233,0x8e9c3f,r()),false);
     }
-    for(let i=0;i<3;i++){
-      const x=r(start,start+30),z=bank(x,s)+s*r(4,19);
-      pollard(b,r,V(x,at(x,z,s)-.16,z));
-    }
-  }
-  if(s<0&&start<1558&&start+30>1507)cutBank(b,r,start);
-  if(s>0&&start<2626&&start+30>2564)osiers(b,r,start);
-  if(s<0&&start<2950&&start+30>2864)osiers(b,r,start);
-  if(s>0&&start>3820&&start<4060){
-    for(let j=0;j<11;j++){
-      const x=r(start,start+30),z=r(31,94);
-      b.oval(V(x,at(x,z,1),z),r(2,7),r(.9,3.4),r(2,5),mix(0x437146,sedge,r()));
+    // Scattered stools trace the wet hollows. Leave the raised grassland open.
+    for(let i=0;i<4;i++){
+      const x=start+(i+r(.13,.91))*7.5;
+      if(Math.sin(x*.116+s)+Math.cos(x*.29-s)<-.29)continue;
+      const z=bank(x,s)+s*(11+5*Math.sin(.12*x)+r(-2,4));
+      pollard(b,r,V(x,at(x,z,s)-.16,z),s);
     }
   }
-  if(start>4520)reedPan(b,r,start,s);
+  if(s<0&&x0<1558&&x0+30>1507)cutBank(b,r,start);
+  if(s>0&&x0<2626&&x0+30>2564)osiers(b,r,start);
+  if(s<0&&x0<2950&&x0+30>2864)osiers(b,r,start);
+  if(s>0&&x0>3750&&x0<4130){
+    for(let j=0;j<36;j++){
+      const x=r(start,start+30),z=r(24,105);
+      if(Math.cos(x*.054+z*.17)+Math.sin(x*.13-z*.095)<-.29)continue;
+      const h=r(1.2,4.8);
+      crown(b,r,V(x,at(x,z,1)-.56,z),h*1.4,h,mix(0x375945,0x95a446,r()),false);
+    }
+  }
+  if(x0>4520&&x0<5096)reedPan(b,r,start,s);
 }

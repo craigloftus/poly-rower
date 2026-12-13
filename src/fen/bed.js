@@ -1,7 +1,7 @@
 // The Itchen and Frome have long beds of water crowfoot broken by gravel runs.
 // Build the visible shallows in short, deterministic sections as the boat moves.
 import * as T from 'three/webgpu';
-import {wgslFn, attribute, positionLocal, positionWorld, texture, screenUV} from 'three/tsl';
+import {wgslFn, attribute, positionLocal, positionWorld, texture, screenUV, materialColor} from 'three/tsl';
 import {Brush, recycle, V, dice, mix, offset, radial, tau} from './brush.js';
 import {channel,eyot,bank, centre, heading, islandBank, islandStart, islandEnd} from './river.js';
 
@@ -122,20 +122,54 @@ fn submerged(c:vec3f,p:vec3f,t:f32,shade:f32)->vec3f {
   return (c*tint+vec3f(.75,1.,.81)*(.17*light+.04))*(1.-.36*shade);
 }`);
 
-// Trout hold their station facing upstream, then turn and dart across the run.
+// Cross sections run from the snout to the narrow wrist of the tail.
+// Paint the flank and the spots on the same planes, even when the fish rolls.
 function trout(material){
-  const b=new Brush();
-  const back=0x373d2e, belly=0xffedbe;
-  b.oval(V(0,0,0),.285,.088,.078,0xbca063,1);
-  b.oval(V(-.046,.038,0),.247,.067,.067,back,1);
-  b.rod(V(.08,0,0),V(.302,0,0),.081,.026,0x846e44,7);
+  const b=new Brush(),r=dice(154);
+  const stations=[
+    [-.298,-.013,.012,.017],[-.258,0,.042,.042],[-.196,.006,.068,.06],
+    [-.137,.006,.08,.066],[-.06,.004,.087,.069],[.02,.004,.081,.066],
+    [.11,.008,.064,.052],[.19,.009,.045,.037],[.267,.003,.026,.019],[.295,0,.029,.014],
+  ];
+  const bands=[0x364235,0x58613b,0xa18d4c,0xe3c87e,0xf6dfac,0xeac98c];
+  const point=([x,y,h,w],i,s)=>V(x,y+h*cos(i*Math.PI/6),s*w*sin(i*Math.PI/6));
   for(const s of [-1,1]){
-    b.tri(V(.26,.018,0),V(.39,.065,s*.028),V(.38,-.078,-s*.021),0xb4804b);
-    b.tri(V(-.101,0,s*.04),V(.008,.01,s*.14),V(.054,0,s*.047),0xd4994d);
-    b.oval(V(-.202,.034,.04*s),.014,.014,.014,0x1f2218);
-    b.oval(V(-.016,0,s*.061),.193,.042,.024,belly);
-    for(let i=0;i<7;i++)b.oval(V(i*.044-.13,.062+.009*sin(i*3),s*.057),.009,.009,.009,i%2?0x9f4322:0x252316);
+    for(let j=1;j<stations.length;j++){
+      const face=(i)=>point(stations[j],i,s);
+      const prev=(i)=>point(stations[j-1],i,s);
+      for(let i=0;i<6;i++){
+        const c=mix(bands[i],0xffedb2,r(0,.13));
+        b.quad(prev(i),face(i),face(i+1),prev(i+1),c);
+        if(j<4||j>8||i>2)continue;
+        // Small rust spots with a pale halo above the lateral line.
+        for(let k=0;k<2;k++){
+          const u=.28+k*.43, v=r(.24,.71);
+          const p=prev(i).lerp(face(i),u).lerp(prev(i+1).lerp(face(i+1),u),v);
+          const red=i===2&&j%2===k;
+          const radius=r(.004,.008);
+          const spot=(angle,scale)=>offset(p,cos(angle)*scale,sin(angle)*scale*sin((i+.5)*Math.PI/6),
+            s*(.0014+sin(angle)*scale*cos((i+.5)*Math.PI/6)));
+          for(let n=0;n<6;n++){
+            const a=n*tau/6,d=(n+1)*tau/6;
+            const l=spot(a,radius),h=spot(d,radius);
+            b.tri(offset(p,0,0,s*.0016),l,h,red?0x8d361c:0x302e24);
+            if(red)b.quad(l,spot(a,radius*1.43),spot(d,radius*1.43),h,0xffe6af);
+          }
+        }
+      }
+    }
+    const eye=V(-.229,.018,s*.05);
+    b.oval(eye,.013,.013,.007,0xe6b453);
+    b.oval(offset(eye,-.002,.001,s*.004),.009,.009,.006,0x141c1f);
+    b.tri(V(-.298,-.014,.016*s),V(-.224,-.019,.051*s),V(-.286,-.02,.025*s),0x493326);
+    b.tri(V(-.16,-.014,.051*s),V(-.06,-.051,.133*s),V(-.027,-.058,.05*s),0xbc8240);
+    b.tri(V(.04,-.052,.027*s),V(.125,-.08,.072*s),V(.127,-.042,.027*s),0xa16b36);
+    b.tri(V(.266,.023*s,0),V(.395,.086*s,0),V(.369,0,0),0x88562f);
+    b.tri(V(.266,.023*s,0),V(.369,0,0),V(.268,0,0),0xc38c4c);
   }
+  b.tri(V(-.074,.08,0),V(-.005,.147,0),V(.078,.068,0),0x594932);
+  b.tri(V(.166,.049,0),V(.205,.073,0),V(.22,.033,0),0x955632);
+  b.tri(V(.13,-.042,0),V(.205,-.085,0),V(.196,-.023,0),0x995932);
   return b.mesh(material);
 }
 
@@ -156,7 +190,7 @@ export function makeBed(time,shade,speed){
   const parts=new Map();
   const silver=new T.MeshBasicNodeMaterial({side:T.DoubleSide,transparent:true});
   silver.positionNode=flick(positionLocal,time);
-  silver.colorNode=ink.xyz.mul(time.mul(13).sin().max(0).pow(6).mul(.84).add(.96));
+  silver.colorNode=submerged(ink.xyz,positionWorld,time,shade).mul(materialColor.rgb);
   const fish=trout(silver);
   const shoal=[fish,fish.clone(),fish.clone()];
   for(const trout of shoal)trout.material=silver.clone();
@@ -177,10 +211,14 @@ export function makeBed(time,shade,speed){
       const x=state.x+i*.63-age*.19-dart*1.8;
       const z=centre(x)+state.sign*(2.51-5.2*dart+i*.17);
       const dive=Math.max(0,1-age*2,age-2.6);
+      // A glint travels down the flank as each trout turns, out of phase
+      // with its neighbours. Keep the rest of the shoal below the surface.
+      const roll=.96*sin(14*age)*sin(dart*Math.PI);
+      m.material.color.setScalar(.98+1.23*Math.abs(roll)**5);
       m.material.opacity=1-dive;
       const scale=1.24-i*.145;
       m.position.set(x,-Math.min(.18+dive*.37+i*.042,depth(x,z)-.11),z);
-      m.rotation.set(.96*sin(14*age)*sin(dart*Math.PI),-heading(x)-state.sign*(.15+1.04*sin(dart*Math.PI))+.13*sin(age*19),0,'YXZ');
+      m.rotation.set(roll,-heading(x)-state.sign*(.15+1.04*sin(dart*Math.PI))+.13*sin(age*19),0,'YXZ');
       m.scale.setScalar(scale);
     }
   }

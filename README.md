@@ -12,13 +12,15 @@ npm run dev      # then open the printed localhost URL
 
 ## The Listening Fen
 
-Open `/poly-rower/fen.html` on localhost or HTTPS in a WebGPU browser for a separate
-5 km sculling experiment. Choose **Row the fen** for an automatic run, hold the
-water or Space to row manually, or connect an FTMS monitor over Web Bluetooth.
-The finish offers a replay. The workout planner remains at the main URL.
+Open [The Listening Fen](https://craigloftus.net/poly-rower/fen.html) in a
+WebGPU browser over HTTPS or localhost. Both rivers share the workout planner,
+rowers, progress, monitor connection, audio cues and summaries. In the Fen,
+the HUD marks 250 m splits. You can keep rowing past 5 km. The bends repeat
+beyond the surveyed stretch, with fresh bank contours and vegetation.
 
 - `fen.html?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
-  the course, change the camera, lighting or rate, and check the frame counter.
+  the first 5 km, change lighting or camera position, and check the frame counter.
+  **Row the fen** starts an automatic demonstration in this view.
 - Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
   `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
 - `?view=pool` opens the trout pool. Try `?view=willow`, `?view=meadow`,
@@ -33,14 +35,14 @@ The finish offers a replay. The workout planner remains at the main URL.
 
 Pick a goal on the opening card — just row, a distance, a time (with
 optional repeats and rest periods), or a **plan** session — then row.
-Follow the buoys every 50 m. The striped pairs mark 250 m legs past 20
+On the original river, follow the buoys every 50 m. The striped pairs mark 250 m legs past 20
 landmarks from the Boat Club to Regatta Green. After 5 km the landmarks
 repeat on opposite banks. Watch for deer, beavers, kingfishers and trout
 between the gates. Gold flags mark distance goals.
 Pause to resume or end any row. The phone can stay in portrait or landscape.
 Use `?fps=1` to show the rendered frame rate during a row.
 The summary shows work time, distance, stroke count and average split.
-Just Row shows the next landmark, leg time and change from the previous leg.
+Just Row shows the next marker, leg time and change from the previous leg.
 Single efforts include a 250 m breakdown and any remaining distance.
 Multi-stage sessions include a breakdown for each work interval. Rest time
 and distance are excluded from those results.

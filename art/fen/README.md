@@ -1,6 +1,6 @@
 # The Listening Fen
 
-The 5 km route is a landscape study. The shell follows the main channel
+The first 5 km form the surveyed course. The shell follows the main channel
 between wooded banks, water meadows, low islands and reed beds. Trout
 are the only wildlife in this version.
 
@@ -26,7 +26,8 @@ references. The course dimensions and depths are invented for the game.
 
 Open [the inspector](https://craigloftus.net/poly-rower/fen.html?inspect=1).
 The independent sightlines in `views` use valley x coordinates. Use
-`metres(x)` for display and `riverX(m)` for the inverse. The normal camera
+`metres(x)` for display and `riverX(m)` for the inverse. Workouts continue beyond 5 km. The survey joins at two level tangents,
+keeping world coordinates continuous through the join. The normal camera
 follows the tangent. Each inspector view returns to it when rowing begins.
 
 Keep the two banks, bed, reflections and shadow map in bounded windows.

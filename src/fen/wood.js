@@ -1,7 +1,7 @@
 import { Brush,dice,mix,offset,radial,along,tau,V } from './brush.js';
 import { bank, meadow, broad } from './river.js';
 
-import { ground, openGround } from './land.js';
+import { ground, openGround, at as surface } from './land.js';
 
 // Unequal scallops around a shaded centre. The edge facing the morning light
 // catches yellow leaf tips, while the low branches stay a dark blue-green.
@@ -29,10 +29,29 @@ export function crown(b,r,p,w,h,colour,detail){
   }
 }
 
-function alder(b,r,p,h,near){
+// Spread the roots down the actual slope, keeping their ends buried even
+// where the lip of the bank folds sharply around an inlet.
+export function buttress(b,p,s,width,bark){
+  const r=dice(Math.floor(p.x*1063));
+  for(let j=0;j<8;j++){
+    const angle=j*tau/8+r(-.16,.16);
+    const ankle=radial(p,angle,width*1.48,.14);
+    const toe=radial(p,angle+r(-.43,.43),width*r(2.7,5.6));
+    toe.y=surface(toe.x,toe.z,s)-.12;
+    ankle.y=Math.max(ankle.y,surface(ankle.x,ankle.z,s)+.05);
+    const base=offset(p,0,width*r(.9,1.87),0);
+    b.path([base,ankle,toe],[width*.65,width*.44,.028],bark,5);
+    const tip=radial(toe,angle+.8,width*1.4);
+    tip.y=surface(tip.x,tip.z,s)-.09;
+    b.rod(along(ankle,toe,.39),tip,width*.22,.012,bark,4);
+  }
+}
+
+function alder(b,r,p,h,near,s){
   const bark=mix(0x352c36,0x77614c,r());
   const base=mix(0x164447,0x557937,r());
   const shoots=near?3:1;
+  if(near)buttress(b,p,s,h*.037,bark);
   for(let i=0;i<shoots;i++){
     const lean=i*2.4+p.x;
     const height=h*r(.72,1.1);
@@ -45,10 +64,6 @@ function alder(b,r,p,h,near){
     b.rod(fork,top,width*.78,width*.26,bark);
     if(near){
       b.oval(knee,width*1.18,width*1.6,width*1.16,bark);
-      for(let j=0;j<3;j++){
-        const toe=radial(p,lean+j*1.83,h*r(.12,.22),-.17);
-        b.rod(along(p,knee,.37),toe,width*.92,.021,bark);
-      }
     }
     for(let j=0;j<(near?4:3);j++){
       const a=lean+j*2.4,branch=radial(fork,a,h*r(.12,.27),height*r(.082,.37));
@@ -57,7 +72,11 @@ function alder(b,r,p,h,near){
       b.rod(fork,elbow,width*.63,width*.3,bark,4);
       b.rod(elbow,branch,width*.36,.017,bark,4);
       if(near)crown(b,r,branch,h*r(.1,.168),h*.129,base,true);
-      else b.oval(branch,h*.17,h*.184,h*.17,base,0,.32);
+      else {
+        const w=h*(.149+.025*Math.sin(a));
+        b.oval(branch,w,h*.157,w*1.17,base,0,.32);
+        b.oval(radial(branch,a,w*.81,w*.4),w*.66,w*.71,w*.76,mix(base,0xa6bc49,.19),0,.41);
+      }
     }
     crown(b,r,top,height*r(.146,.25),height*r(.19,.25),mix(base,0xa7ac37,r(.07,.25)),near);
   }
@@ -65,7 +84,7 @@ function alder(b,r,p,h,near){
 
 // Coppiced stools follow damp hollows. Leave sightlines through the meadows.
 export function wood(scene,material,start){
-  const b=new Brush(), r=dice(start*921+197);
+  const b=new Brush(), close=new Brush(), r=dice(start*921+197);
   for(const s of [-1,1]){
     const at=(x,d,y)=>V(x,y,bank(x,s)+s*d);
     for(let j=0;j<15;j++){
@@ -76,6 +95,7 @@ export function wood(scene,material,start){
       alder(b,r,p,h,false);
       for(let i=0;i<4;i++){
         const q=offset(p,r(-4,4),.96,r(-4,4));
+        q.y=surface(q.x,q.z,s)+.39;
         b.oval(q,r(1.4,2.7),r(1.3,3.7),2.5,mix(0x1c4746,0x66803e,r()),0,.09,0xd4c752,.36);
       }
     }
@@ -83,18 +103,20 @@ export function wood(scene,material,start){
       const x=start+r(0,30);
       if(openGround(x,s,3) || (x>360&&r()<meadow(x)*.81) || x<22 || (s>0&&x<50) || Math.abs(x-290)<5)continue;
       const grove=Math.sin(x*.091+s)+.6*Math.sin(x*.28);
-      const p=at(x,r(1.86,6),.43);
+      const d=r(1.86,6),p=at(x,d,ground(x,s,d)-.13);
       if(grove<-.36 && j%3===0){
-        alder(b,r,p,r(6,10)*(x<98&&s<0?.67:1),true);
+        alder(close,r,p,r(6,10)*(x<98&&s<0?.67:1),true,s);
       }else if(grove<.73){
         const h=r(.72,2.03);
-        crown(b,r,p,h*1.31,h,mix(0x326449,0x86a439,r()),false);
+        crown(close,r,p,h*1.31,h,mix(0x326449,0x86a439,r()),false);
       }
     }
   }
-  const grove=b.mesh(material);
-  grove.userData.wood=start;
-  scene.add(grove);
+  scene.add(b.mesh(material));
+  if(!close.points.length)return;
+  const thicket=close.mesh(material);
+  scene.add(thicket);
+  return thicket;
 }
 
 export function copses(b){
@@ -116,8 +138,8 @@ export function copses(b){
 // Silver birch colonise the high, drier side of the reed beds. Narrow pale stems
 // and pendulous sprays read through the darker, spreading alder crowns.
 export function birches(scene,material,sites){
-  const r=dice(479);
   for(const [x,s] of sites){
+    const r=dice(479+x*83+s);
     const b=new Brush();
     for(let i=0;i<6;i++){
       const a=x+r(-5,5);
@@ -147,8 +169,6 @@ export function birches(scene,material,sites){
       }
       crown(b,r,at(.92),1.13,1.46,0x759f3b,false);
     }
-    const stand=b.mesh(material);
-    stand.userData.wood=x-15;
-    scene.add(stand);
+    scene.add(b.mesh(material));
   }
 }
