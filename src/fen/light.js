@@ -1,6 +1,7 @@
 import { riffles } from './shore.js';
 import { centre } from './river.js';
 import { wakeField, patchSize } from './ripples.js';
+import { waterMap } from './water.js';
 import { weatherMap } from './weather.js';
 import { pond, spills, sill } from './dam.js';
 import { makeBed } from './bed.js';
@@ -94,35 +95,30 @@ function channelMap(){
 }
 
 const ripples = wgslFn(`
-fn ripple(p:vec3f,t:f32,eye:vec3f,across:f32,slope:vec2f,flow:vec2f,rough:f32)->vec4f {
-  let d = distance(eye,p);
-  let detail = 1.-smoothstep(12.,47.,d);
-  let x = p.x-t*.36;
-  let z = across+.21*sin(x*.87+across*.65)+.08*sin(x*1.54-across*.53+t*.26);
-  // Stretched noise follows the stream. Short wind ripples still cross it.
-  let gust = smoothstep(.29,.76,flow.x);
-  let a = (flow.y-.5)*3.4;
-  let b = sin(z*9.2+x*1.2+a*1.4-t*.46)+sin(z*15.-x*1.45+t*.49+flow.x*8.)*.45;
-  let c = sin(x*6.6+p.z*3.2+b*.62+t*.68)+.48*sin(x*10.-p.z*5.+a);
-  let broken = sin(p.x*21.+across*9.+b*2.-t*4.);
-  let v = a*.52+(b*.22+c*(.11+.24*gust)+rough*(broken*1.31+c*.73))*detail;
-  let w = mix(v,round(v*2.6)/2.6,.62);
+fn ripple(p:vec3f,eye:vec3f,slope:vec2f,flow:vec3f,lines:vec2f,chop:vec2f,rough:f32)->vec4f {
+  let detail = 1.-smoothstep(12.,47.,distance(eye,p));
+  let gust = smoothstep(.35,.72,flow.z);
+  let long = (lines-.5)*3.5;
+  let short = (chop-.5)*3.8;
+  let v = (flow.y-.5)*1.72 + (long.y*(.17+.37*gust)+short.x*(.11+.4*gust)+rough*short.y*1.43)*detail;
+  let w = mix(v,round(v*2.6)/2.6,.53);
   let bend = slope*vec2f(.026,.039);
-  return vec4f(vec2f(.0035*b*detail,.008*w)+bend,w,a+.45*b+.67*c);
+  let crest = long.y*(.48+.53*gust)+short.x*(.17+.66*gust)+short.y*.19;
+  let facet = crest*smoothstep(.13,.65,flow.x+.14*long.x)*detail;
+  return vec4f(vec2f(.0042*(long.x+short.y*gust)*detail,.008*w)+bend,w,facet);
 }`);
 const river = wgslFn(`
-fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,waves:vec4f,wake:vec3f,bank:f32,t:f32,day:f32,boat:vec3f,mist:f32,drift:f32)->vec3f {
+fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,waves:vec4f,wake:vec3f,current:f32,grain:f32,day:f32,boat:vec3f,mist:f32,drift:f32)->vec3f {
   let r = p-eye;
   let d = length(r);
   let v = normalize(r);
   let along = dot(p.xz-boat.xz,vec2f(cos(boat.y),sin(boat.y)));
   let across = abs(dot(p.xz-boat.xz,vec2f(-sin(boat.y),cos(boat.y))));
   let w = waves.z;
-  let current = .5+.5*sin(bank*1.3+p.x*.38-t*.14);
   let deep = mix(vec3f(.07,.35,.39),vec3f(.12,.55,.54),current*.56+smoothstep(2.,26.,d)*.4);
   let fresnel = .15+.7*pow(1.-abs(v.y),3.7);
   let wave = waves.w;
-  let tint = vec3f(.063,.109,.106)*w*.4+vec3f(.026,.049,.046)*smoothstep(1.21,1.45,wave+w*.32);
+  let tint = vec3f(.063,.109,.106)*w*.4+vec3f(.026,.049,.046)*smoothstep(.91,1.53,wave+w*.25);
   let clear = smoothstep(.085,.427,abs(v.y))*(1.-smoothstep(9.,18.,d));
   let base = mix(deep,bed,.75*clear);
   var body = mix(base,mirror,fresnel*.92)+tint*(1.-smoothstep(11.,38.,d));
@@ -139,7 +135,6 @@ fn river(p:vec3f,eye:vec3f,mirror:vec3f,bed:vec3f,waves:vec4f,wake:vec3f,bank:f3
   let energy = length(wake.xy);
   let face = dot(wake.xy,vec2f(.86,-.51));
   let stirred = hull+vec3f(.26,.33,.32)*face+vec3f(.067,.128,.12)*energy;
-  let grain = sin(p.x*32.+p.z*21.+3.2*wave+t*3.)*.28+.44+.18*sin(p.z*36.-p.x*25.+1.1*t);
   let flecks = wake.z*(.19+.81*smoothstep(.39,.73,grain+face));
   let crest = smoothstep(.24,.58,face+w*.1)*(.14+.55*grain);
   let foam = min(.93,crest+flecks);
@@ -182,7 +177,8 @@ export function makeLight(scene) {
   const time=uniform(0), mist=uniform(1),day=uniform(0),boat=uniform(new T.Vector3()),speed=uniform(0);
   const map=weatherMap();
   const canopyMap=canopy(scene);
-  const bed=makeBed(time,canopyMap.shade,speed);
+  const waterSheet=waterMap();
+  const bed=makeBed(time,canopyMap.shade,speed,waterSheet);
   const paint = new T.MeshBasicNodeMaterial({side:T.DoubleSide});
   const ink=attribute('pigment','vec4');
   paint.positionNode=breeze(positionLocal,time,ink.w);
@@ -204,11 +200,17 @@ export function makeLight(scene) {
   const disturbance=texture(field.map,patchUV);
   const slope=disturbance.xy.sub(128/255).mul(disturbance.w);
   const wake=vec3(slope,disturbance.z.mul(disturbance.w).add(channel.riffle.mul(.62)));
-  const flow=texture(map,vec2(positionWorld.x.sub(time.mul(.36)).mul(.034),channel.cross.mul(.057))).rg;
-  const waves=ripples(positionWorld,time,cameraPosition,channel.cross,slope,flow,channel.riffle);
+  // Long folds follow the channel. A second, oblique train of shorter
+  // ripples moves through them, dying away in sheltered patches.
+  const stream=vec2(positionWorld.x.sub(time.mul(.36)),channel.cross);
+  const flow=texture(waterSheet,stream.mul(vec2(.009,.016)).add(vec2(time.mul(.002),0))).rgb;
+  const warp=flow.rg.sub(.5);
+  const lines=texture(waterSheet,stream.mul(vec2(.038,.093)).add(warp.mul(.087))).rg;
+  const chop=texture(waterSheet,stream.yx.mul(vec2(.12,-.149)).add(stream.mul(.046)).add(warp.mul(.129)).add(lines.mul(.023)).add(vec2(time.mul(.029),0)));
+  const waves=ripples(positionWorld,cameraPosition,slope,flow,lines,chop.rg,channel.riffle);
   const uv=screenUV.flipY().add(waves.xy);
   const reflection=texture(target.texture,uv).rgb.pow(1/2.2);
-  water.colorNode=river(positionWorld,cameraPosition,reflection,bed.sample(waves),waves,wake,channel.cross,time,day,boat,mist,drift).mul(vec3(1).sub(vec3(.31,.23,.15).mul(canopyMap.shade))).max(.001).pow(2.2);
+  water.colorNode=river(positionWorld,cameraPosition,reflection,bed.sample(waves),waves,wake,flow.x,chop.a.mul(.61).add(chop.g.mul(.71)),day,boat,mist,drift).mul(vec3(1).sub(vec3(.31,.23,.15).mul(canopyMap.shade))).max(.001).pow(2.2);
   const surface=new T.Group();
   const riverPlane=new T.Mesh(new T.PlaneGeometry(920,920),water);
   riverPlane.rotation.x=-Math.PI/2;

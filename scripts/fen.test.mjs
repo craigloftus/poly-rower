@@ -51,6 +51,45 @@ test('Fen has shallow margins and a continuous sculling channel over riffles and
   assert.ok(shallow < .55 && deep > 1.25);
 });
 
+test('Jittered sand meshes agree at both sides of each streamed join', async () => {
+  const {sand}=await import('../src/fen/bed.js');
+  const {Brush}=await import('../src/fen/brush.js');
+  for(const x of [-5,0,35,415,1160,3780,5240]){
+    function edge(start){
+      const b=new Brush(), vertices=new Set();
+      sand(b,start);
+      for(let i=0;i<b.points.length;i+=3){
+        if(Math.abs(b.points[i]-x)<.25)vertices.add(b.points.slice(i,i+3).join(','));
+      }
+      return vertices;
+    }
+    const left=edge(x-5);
+    assert.ok(left.size>2);
+    assert.deepEqual(left,edge(x));
+  }
+});
+
+test('Water slopes and focused light have no shorter repeating rows or diagonals', async () => {
+  const {waterMap}=await import('../src/fen/water.js');
+  const map=waterMap();
+  const {width:n,data}=map.image;
+  for(const c of [0,1,3]){
+    const field=data.filter((_,i)=>i%4===c);
+    const mean=field.reduce((a,b)=>a+b,0)/field.length;
+    const energy=field.reduce((s,v)=>s+(v-mean)**2,0);
+    // Compare a patch to translated copies, beyond a single crest.
+    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]])for(let d=12;d<=n/2;d+=4){
+      let dot=0;
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+        const j=(x+dx*d)%n+n*((y+dy*d+n)%n);
+        dot+=(field[x+y*n]-mean)*(field[j]-mean);
+      }
+      assert.ok(dot<.4*energy,`channel ${c} repeats at ${dx*d}, ${dy*d}`);
+    }
+  }
+  map.dispose();
+});
+
 test('Every island leaves a deep main fairway and an open backwater', async () => {
   const { depth } = await import('../src/fen/bed.js');
   for (const [a,b,s] of cuts) {

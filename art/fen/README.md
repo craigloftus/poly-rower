@@ -33,6 +33,13 @@ informed the inside banks, from the dark wet margin to the first tussocks
 on the higher, drier shingle. The same bar width shapes the shallow bed
 and keeps the reeds, wading birds and timber out of the new shoreline.
 
+The surface and the bed share one small texture baked at startup. It stores
+the slope of 64 overlapping waves, the broad swell and the light gathered
+where refracted rays meet. Sample it at different speeds and angles so the
+bright threads change shape as they drift over the sand. Gravel tails thin
+downstream and weed beds can straddle the five-metre mesh joins. Seed each
+row of sand by its position so both pieces meet even after a course jump.
+
 In [the on-water blade footage and flow measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC10034370/),
 watch the patch of disturbed water left behind as the blade lifts out.
 Open [Oars and wake](https://craigloftus.net/poly-rower/fen.html?view=wake)
