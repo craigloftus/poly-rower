@@ -10,7 +10,7 @@ for(const {id} of CHARACTERS) {
 
 export default {
   base: '/poly-rower/',
-  build: {rolldownOptions: {input: ['index.html', 'explorer.html']}},
+  build: {rolldownOptions: {input: ['index.html', 'explorer.html', 'fen.html']}},
   define: {'import.meta.env.CHARACTER_REVISION': JSON.stringify(characterRevision.digest('hex').slice(0,16))},
   server: {
     port: Number(process.env.PORT) || 5173,

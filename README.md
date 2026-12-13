@@ -10,6 +10,19 @@ npm install
 npm run dev      # then open the printed localhost URL
 ```
 
+## The Listening Fen
+
+Open `/poly-rower/fen.html` on localhost or HTTPS in a WebGPU browser for a separate
+360 m sculling experiment. Choose **Row the fen** for an automatic run, hold the
+water or Space to row manually, or connect an FTMS monitor over Web Bluetooth.
+The finish offers a replay. The workout planner remains at the main URL.
+
+- `fen.html?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
+  the course, change the camera, lighting or rate, and check the frame counter.
+- `fen.html?clean=1&auto=1&at=275` plays the approach to the bridge without a HUD.
+- `blender -b --factory-startup --python-exit-code 1 -P scripts/fen-willow.py`
+  rebuilds the willow. The rest of the environment is generated in `src/fen/`.
+
 ## Playing
 
 Pick a goal on the opening card — just row, a distance, a time (with
