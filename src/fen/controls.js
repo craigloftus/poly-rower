@@ -6,7 +6,7 @@ import { Stroke } from '../stroke.js';
 import { centre, finish, views, metres } from './river.js';
 
 const el=id=>document.getElementById(id);
-export function controls(canvas,params,light,shell,art){
+export function controls(canvas,params,light,shell){
   const stroke=new Stroke(), monitor=new FTMS();
   const wake=createScreenWakeLock();
   let awake=false;
@@ -103,16 +103,6 @@ export function controls(canvas,params,light,shell,art){
     e.target.selectedIndex=0;
     inspect(false);
   };
-  const style=el('style');
-  style.value=params.get('style')||'wash';
-  if(!style.value)style.value='wash';
-  style.onchange=()=>{
-    art.select(style.value);
-    const url=new URL(location.href);
-    url.searchParams.set('style',style.value);
-    history.replaceState(null,'',url);
-  };
-  art.select(style.value);
   el('rate').oninput=e=>{
     stroke.rate=Number(e.target.value);
     el('spm').textContent=stroke.rate+' spm';

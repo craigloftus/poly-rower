@@ -5,17 +5,15 @@ import { Boat } from '../boat.js';
 import { Rower } from '../rower.js';
 import { fitRowingPose } from '../rowing-fit.js';
 import { landscape } from './valley.js';
-import { illustration } from './pigment.js';
 import { makeLight } from './light.js';
 import { bladeRipples } from './ripples.js';
 import { centre,heading,riverX } from './river.js';
 
 const params=new URLSearchParams(location.search);
 const inspect=['inspect','clean','view','at','auto'].some(key=>params.has(key));
-const renderer=new T.WebGPURenderer({alpha:false});
+const renderer=new T.WebGPURenderer({alpha:false,antialias:true});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.08,1000);
 const light=makeLight(scene);
-const art=illustration();
 const birds=riverBirds(scene,light.paint);
 const shell=new T.Group();
 shell.rotation.order='YXZ';
@@ -50,7 +48,7 @@ async function main(){
   let shadowCentre;
   const canvas=renderer.domElement;
   document.querySelector('#app').append(canvas);
-  const ui=inspect?mode.controls(canvas,params,light,shell,art):mode.workout(canvas,camera,rower,light,art,params,birds.reset);
+  const ui=inspect?mode.controls(canvas,params,light,shell):mode.workout(canvas,camera,rower,light,birds.reset);
   const frame={};
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas;
@@ -60,7 +58,6 @@ async function main(){
     const ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(1600000/(w*h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
-    art.target.setSize(canvas.width,canvas.height);
     light.bed.target.setSize(Math.floor(canvas.width*.68),Math.floor(canvas.height*.68));
     light.target.setSize(Math.floor(canvas.width*.51),Math.floor(canvas.height*.51));
   }
@@ -103,8 +100,7 @@ async function main(){
       ripples.visible=true;
       shadowCentre=tile;
     }
-    light.render(renderer,camera,art.target);
-    art.present(renderer);
+    light.render(renderer,camera);
     ui.frameRendered?.(now);
   }
   tick(last);

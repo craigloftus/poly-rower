@@ -5,10 +5,8 @@ import { createSession } from '../row-session.js';
 import { LEG } from '../river-route.js';
 import { heading } from './river.js';
 
-export function workout(canvas,camera,rower,light,art,params,onStart){
+export function workout(canvas,camera,rower,light,onStart){
   document.querySelector('main').remove();
-  const style=params.get('style');
-  art.select(['gouache','print','raw'].includes(style)?style:'wash');
   const controls=new OrbitControls(camera,canvas);
   controls.enableDamping=true;
   controls.dampingFactor=.07;

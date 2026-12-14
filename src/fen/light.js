@@ -243,7 +243,7 @@ export function makeLight(scene) {
       canopyMap.bake(renderer,x);
       dome.visible=surface.visible=true;
     },
-    render(renderer,camera,output) {
+    render(renderer,camera) {
       key.target.position.set(boat.value.x,.66,boat.value.z);
       key.position.copy(key.target.position);
       key.position.x+=1.73;
@@ -268,7 +268,7 @@ export function makeLight(scene) {
       renderer.setRenderTarget(target);
       renderer.render(scene,mirror);
       surface.visible=true;
-      renderer.setRenderTarget(output);
+      renderer.setRenderTarget(null);
       renderer.render(scene,camera);
     },
   };

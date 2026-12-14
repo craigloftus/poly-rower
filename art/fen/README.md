@@ -89,5 +89,4 @@ follows the tangent. Each inspector view returns to it when rowing begins.
 Keep the two banks, bed, reflections and shadow map in bounded windows.
 The banks and vegetation stream in 30 m sections. Check the full course
 and a second lap, jumps between views and the approach in portrait and
-landscape. Use Original to inspect the lit scene before comparing the
-watercolour treatment.
+landscape. Workouts and the inspector render the same lit 3D scene.

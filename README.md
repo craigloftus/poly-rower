@@ -21,8 +21,6 @@ beyond the surveyed stretch, with fresh bank contours and vegetation.
 - `?inspect=1` opens the scene controls. Jump to a viewpoint, scrub along
   the first 5 km, change lighting or camera position, and check the frame counter.
   **Row the fen** starts an automatic demonstration in this view.
-- Watercolour is the default. Use `?style=raw` to see the lit 3D scene or
-  `?style=wash`, `?style=gouache` and `?style=print` to compare finishes.
 - [Oars and wake](https://craigloftus.net/poly-rower/?view=wake)
   follows an automatic row from above. Pause to freeze the water or open
   the controls to orbit the shell. Try `?view=rocks`, `?view=shingle` and
